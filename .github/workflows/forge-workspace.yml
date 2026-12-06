@@ -1,0 +1,51 @@
+name: Forge ephemeral workspace
+run-name: Forge workspace · ${{ inputs.run_label }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Existing branch or tag to check out
+        required: true
+        type: string
+      command:
+        description: Command to execute in the disposable runner
+        required: true
+        type: string
+      run_label:
+        description: Unique run correlation label
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-workspace-${{ inputs.run_label }}
+  cancel-in-progress: false
+
+jobs:
+  workspace:
+    name: Execute approved command
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout selected ref without persisted credentials
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run approved command
+        env:
+          FORGE_COMMAND: ${{ inputs.command }}
+        shell: bash
+        run: |
+          set +e
+          printf '### Forge workspace command\n\n`%s`\n\n' "$FORGE_COMMAND" >> "$GITHUB_STEP_SUMMARY"
+          bash -lc "$FORGE_COMMAND"
+          result=$?
+          printf '\n**Exit code:** %s\n' "$result" >> "$GITHUB_STEP_SUMMARY"
+          exit "$result"
