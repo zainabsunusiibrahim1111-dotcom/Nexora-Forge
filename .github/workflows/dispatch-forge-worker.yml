@@ -1,4 +1,4 @@
-name: Deploy NEXORA FORGE Worker
+name: Deploy NEXORA ONE + FORGE Worker
 
 on:
   workflow_dispatch:
@@ -12,14 +12,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out the approved development branch
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: feat/visual-skill-studio
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
+          package-manager-cache: false
       - name: Install dependencies
         run: npm install
+      - name: Build NEXORA ONE dashboard
+        run: npm run build
       - name: Check Worker syntax
         run: node --check worker/index.js
       - name: Configure Forge access secret
@@ -34,7 +37,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           FORGE_GITHUB_TOKEN: ${{ secrets.FORGE_GITHUB_TOKEN }}
-      - name: Deploy Forge Worker
+      - name: Deploy dashboard and API to the existing Worker
         run: npx wrangler deploy --config wrangler.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
