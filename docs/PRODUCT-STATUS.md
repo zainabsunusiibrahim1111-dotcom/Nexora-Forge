@@ -19,6 +19,9 @@
 - Social & Communications Command: initial interactive interface for content drafts, reply assistance, receptionist call-flow scripts and local lead management; official integrations and unified inbox remain future work.
 - Amazon KDP Publishing Desk: title records, policy-aware preflight, AI disclosure checks, metadata, manuscript/cover QA and launch workflow (docs/KDP-PUBLISHING-DESK.md).
 
+## Non-coder usability update
+- Added a plain-language Home screen as the default entry point, with everyday request intake, simple help modes, guided setup steps, clear connection status and shortcuts to common departments. This is a UI improvement only; it does not provision or deploy the cloud runtime.
+
 ## Implemented in this foundation
 - Premium dark workspace shell and responsive navigation.
 - Ask / Build / Debug / Autonomous task modes (UI).
