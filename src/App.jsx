@@ -16,10 +16,11 @@ import {
 } from 'lucide-react'
 
 const nav = [
+  { label: 'Home', icon: LayoutDashboard },
   { label: 'Forge Brain', icon: BrainCircuit },
   { label: 'GitHub Coding Agent', icon: GitBranch },
   { label: 'Personal Manager', icon: Activity },
-  { label: 'Workspace', icon: LayoutDashboard },
+  { label: 'Developer workspace', icon: Code2 },
   { label: 'Projects', icon: FolderGit2 },
   { label: 'Agent tasks', icon: Bot },
   { label: 'Skill Studio', icon: BookOpen },
@@ -45,7 +46,7 @@ const integrations = [
 function Icon({ children, className='' }) { return <span className={'icon '+className}>{children}</span> }
 
 export default function App() {
-  const [active, setActive] = useState('Workspace')
+  const [active, setActive] = useState('Home')
   const [mode, setMode] = useState('Build')
   const [prompt, setPrompt] = useState('')
   const [project, setProject] = useState('Nexora-Forge')
@@ -191,16 +192,61 @@ export default function App() {
     {sidebar && <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Command size={18}/></div><div><b>NEXORA</b><span>FORGE</span></div><button className="icon-btn collapse" onClick={()=>setSidebar(false)} aria-label="Collapse sidebar"><PanelLeftClose size={16}/></button></div>
       <div className="workspace-switch"><div className="workspace-avatar">N</div><div><b>Personal workspace</b><small>Free-first environment</small></div><ChevronDown size={15}/></div>
-      <div className="nav-label">DEVELOPMENT</div>
+      <div className="nav-label">YOUR FORGE</div>
       {nav.map(item => <button key={item.label} className={'nav-item '+(active===item.label?'selected':'')} onClick={()=>setActive(item.label)}><item.icon size={17}/><span>{item.label}</span>{item.label==='Agent tasks'&&tasks.length>0&&<em>{tasks.length}</em>}</button>)}
-      <div className="nav-label second">YOUR WORKSPACE</div>
+      <div className="nav-label second">PROJECT WORKSPACE</div>
       <button className="nav-item selected-project"><Code2 size={17}/><span>{project}</span><span className="live-dot"/></button>
       <div className="sidebar-bottom"><div className="plan-card"><div className="plan-head"><Sparkles size={15}/><b>Free-first setup</b></div><p>Usage-aware models and cloud resources. No surprise spending.</p><div className="plan-meter"><i/></div><small>Spending limit: $0</small></div><div className="profile"><div className="profile-avatar">ZS</div><div><b>Zainab Sunusi</b><small>Founder workspace</small></div><MoreHorizontal size={17}/></div></div>
     </aside>}
     <main className="main">
-      <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA FORGE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> System ready</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
+      <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA FORGE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> {apiUrl && apiToken ? 'Worker details entered' : 'Setup needed'}</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
       <div className="content">
-        {active==='Forge Brain' ? <ForgeBrain forgeApi={forgeApi} onNotice={setNotice}/> : active==='GitHub Coding Agent' ? <GitHubAgent forgeApi={forgeApi} onNotice={setNotice}/> : active==='Personal Manager' ? <PersonalManager forgeApi={forgeApi} onNotice={setNotice}/> : active==='Copywriting Studio' ? <CopywritingStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='KDP Publishing Desk' ? <KDPDesk forgeApi={forgeApi} onNotice={setNotice}/> : active==='Social & Communications' ? <SocialCommand forgeApi={forgeApi} onNotice={setNotice}/> : active==='Publishing House' ? <PublishingHouse mode="Editorial House" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Cover Studio' ? <PublishingHouse mode="Cover Studio" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Writer Studio' ? <WriterStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='Voice & Audiobooks' ? <>
+        {active==='Home' ? <>
+          <div className="home-welcome">
+            <span className="eyebrow"><Sparkles size={13}/> YOUR FOUNDER WORKSPACE</span>
+            <h1>Good to see you, Zainab.</h1>
+            <p>Tell Forge what you need in everyday language. You do not need to write code or know technical commands.</p>
+          </div>
+          <section className="home-start-grid">
+            <div className="panel home-ask-panel">
+              <div className="panel-top"><div><span className="eyebrow">START WITH A REQUEST</span><h2>What would you like Forge to do?</h2></div><Bot size={20}/></div>
+              <form onSubmit={submitTask}>
+                <textarea className="home-request" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="For example: Build a simple website for my new business, fix the images on my website, or explain how to improve Lissafi…"/>
+                <div className="home-request-bottom">
+                  <label className="home-mode-label">How should Forge help?
+                    <select value={mode} onChange={e=>setMode(e.target.value)}>
+                      <option value="Ask">Explain it to me</option>
+                      <option value="Build">Build it for me</option>
+                      <option value="Debug">Find and fix a problem</option>
+                      <option value="Autonomous">Plan and work with my approval</option>
+                    </select>
+                  </label>
+                  <button className="send-btn" type="submit" disabled={!prompt.trim()}>Send to Forge <ArrowUp size={15}/></button>
+                </div>
+              </form>
+              <div className="home-hint"><ShieldCheck size={13}/> Forge should explain technical decisions in plain language and ask before important changes.</div>
+              {notice&&<div className="notice">{notice}</div>}
+            </div>
+            <div className="panel home-setup-panel">
+              <div className="panel-top"><div><span className="eyebrow">FIRST-TIME SETUP</span><h2>Get Forge connected</h2></div><Settings2 size={19}/></div>
+              <div className="home-setup-step"><span>1</span><div><b>Connect the cloud engine</b><small>Needed for saved tasks and AI responses.</small></div><badge className="home-step-state">{apiUrl&&apiToken?'Details entered':'Not connected'}</badge></div>
+              <div className="home-setup-step"><span>2</span><div><b>Connect GitHub</b><small>Lets Forge read your code and prepare changes.</small></div><badge className="home-step-state">Needs setup</badge></div>
+              <div className="home-setup-step"><span>3</span><div><b>Run your first test</b><small>Check that your project builds correctly.</small></div><badge className="home-step-state">After connection</badge></div>
+              <button className="connect-btn" onClick={()=>setActive('Connections')}>Open guided connections <ChevronRight size={14}/></button>
+              <p className="home-setup-note">Your cloud engine is not connected just because this screen opens. Forge will show a confirmed connection after a successful test.</p>
+            </div>
+          </section>
+          <section className="home-tools-grid">
+            <button className="panel home-tool" onClick={()=>setActive('GitHub Coding Agent')}><Github size={20}/><b>Work on my code</b><small>Ask Forge to inspect and improve a GitHub project.</small><span>Open coding workspace <ChevronRight size={13}/></span></button>
+            <button className="panel home-tool" onClick={()=>setActive('Forge Brain')}><BrainCircuit size={20}/><b>Plan a project</b><small>Turn an idea into a step-by-step plan.</small><span>Open project planner <ChevronRight size={13}/></span></button>
+            <button className="panel home-tool" onClick={()=>setActive('Copywriting Studio')}><PenLine size={20}/><b>Write something</b><small>Create professional copy for your brands and books.</small><span>Open writing studio <ChevronRight size={13}/></span></button>
+            <button className="panel home-tool" onClick={()=>setActive('Personal Manager')}><Activity size={20}/><b>Plan my day</b><small>Organise priorities, tasks and your daily brief.</small><span>Open personal manager <ChevronRight size={13}/></span></button>
+          </section>
+          <section className="home-bottom-grid">
+            <div className="panel"><div className="panel-top"><div><span className="eyebrow">RECENT REQUESTS</span><h2>Your activity</h2></div><button className="text-btn" onClick={()=>setActive('Agent tasks')}>See all <ChevronRight size={13}/></button></div>{tasks.length?tasks.slice(0,3).map(t=><div className="task-row" key={t.id}><div className="task-icon"><Bot size={15}/></div><div><b>{t.title}</b><small>{t.status}</small></div></div>):<div className="empty"><Bot size={22}/><b>No requests yet</b><p>Your work will appear here when you start.</p></div>}</div>
+            <div className="panel home-safety"><ShieldCheck size={20}/><div><b>You stay in control</b><p>Forge can prepare work, but publishing, sending messages, deleting data or spending money must require your approval. Paid AI services stay off unless you choose them.</p></div></div>
+          </section>
+        </> : {active==='Forge Brain' ? <ForgeBrain forgeApi={forgeApi} onNotice={setNotice}/> : active==='GitHub Coding Agent' ? <GitHubAgent forgeApi={forgeApi} onNotice={setNotice}/> : active==='Personal Manager' ? <PersonalManager forgeApi={forgeApi} onNotice={setNotice}/> : active==='Copywriting Studio' ? <CopywritingStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='KDP Publishing Desk' ? <KDPDesk forgeApi={forgeApi} onNotice={setNotice}/> : active==='Social & Communications' ? <SocialCommand forgeApi={forgeApi} onNotice={setNotice}/> : active==='Publishing House' ? <PublishingHouse mode="Editorial House" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Cover Studio' ? <PublishingHouse mode="Cover Studio" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Writer Studio' ? <WriterStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='Voice & Audiobooks' ? <>
           <div className="page-heading"><span className="eyebrow">VOICE & AUDIOBOOK STUDIO</span><h1>Give every word<br/><span>a voice.</span></h1><p>Voiceovers, fictional character voices, narration and full-length audiobook production.</p></div>
           <div className="studio-feature-grid">
             <div className="panel studio-feature"><div className="studio-feature-icon"><Activity size={21}/></div><span className="eyebrow">01 · FORGE VOICE</span><h2>Natural AI voiceovers</h2><p>Ad narration, UGC scripts, explainers, character dialogue and multilingual narration with delivery direction, pronunciation controls and take comparisons.</p><span className="connection-state">Speech engine not connected</span></div>
