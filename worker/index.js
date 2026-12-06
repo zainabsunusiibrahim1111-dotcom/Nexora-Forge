@@ -371,7 +371,8 @@ export default {
           if((rows.results||[]).some(x=>x.status!=="completed")){message.ack();continue;}
         }
         const timestamp=now();
-        await env.DB.prepare("UPDATE brain_tasks SET status='in_progress',updated_at=? WHERE id=? AND status='ready'").bind(timestamp,task.id).run();
+        const claimed=await env.DB.prepare("UPDATE brain_tasks SET status='in_progress',updated_at=? WHERE id=? AND status='ready'").bind(timestamp,task.id).run();
+        if(claimed.meta?.changes!==1){message.ack();continue;}
         await env.DB.prepare("INSERT INTO brain_events (id,run_id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?,?)")
           .bind(id(),task.run_id,task.id,"task.in_progress",JSON.stringify({worker:"brain-queue"}),timestamp).run();
         const result=await providerChat({provider:"auto",messages:[
@@ -407,6 +408,7 @@ export default {
         if(attempts>=3){
           const failedAt=now();
           await env.DB.prepare("UPDATE brain_tasks SET status='failed',error_text=?,updated_at=? WHERE id=?").bind(String(error.message||error).slice(0,5000),failedAt,taskId).run();
+          await env.DB.prepare("UPDATE brain_runs SET status='failed',updated_at=? WHERE id=(SELECT run_id FROM brain_tasks WHERE id=?)").bind(failedAt,taskId).run();
           await env.DB.prepare("INSERT INTO brain_events (id,run_id,task_id,event_type,detail_json,created_at) SELECT ?,run_id,id,'task.failed',?,? FROM brain_tasks WHERE id=?")
             .bind(id(),JSON.stringify({attempts,error:String(error.message||error).slice(0,500)}),failedAt,taskId).run();
           await audit(env,"brain.task.execute",taskId,"failed",String(error.message||error));
