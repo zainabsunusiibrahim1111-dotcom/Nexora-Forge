@@ -185,6 +185,8 @@ export default function App() {
     }
     try {
       const saved = await forgeApi('/api/tasks', { method: 'POST', body: JSON.stringify({ title, mode: mode.toLowerCase() }) })
+      await forgeApi('/api/founder/tasks', { method: 'POST', body: JSON.stringify({ title, description: 'Created from the NEXORA ONE command centre. Mode: ' + mode, priority: 'normal' }) })
+      await loadFounderOverview()
       const answer = await forgeApi('/api/chat', { method: 'POST', body: JSON.stringify({
         provider: 'auto',
         messages: [
