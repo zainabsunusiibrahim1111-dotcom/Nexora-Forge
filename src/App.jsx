@@ -60,6 +60,7 @@ export default function App() {
   const [apiToken, setApiToken] = useState('')
   const [apiStatus, setApiStatus] = useState('Not configured')
   const [repos, setRepos] = useState([])
+  const [founderOverview, setFounderOverview] = useState(null)
   const [sourcePlatform, setSourcePlatform] = useState('youtube')
   const [sourceUrl, setSourceUrl] = useState('')
   const [sourceTitle, setSourceTitle] = useState('')
@@ -88,8 +89,15 @@ export default function App() {
       const res = await fetch(apiUrl.replace(/\/$/, '') + '/api/health')
       const data = await res.json()
       if (!res.ok || !data.ok) throw new Error('Health check failed')
-      setApiStatus(data.database ? 'Connected · D1 ready' : 'Connected · D1 missing')
+      if (!data.database) throw new Error('Worker is online but its D1 database is not bound.')
+      await loadFounderOverview()
+      setApiStatus('Connected · Founder data synced')
     } catch (error) { setApiStatus('Failed · ' + error.message) }
+  }
+  async function loadFounderOverview() {
+    const data = await forgeApi('/api/founder/overview')
+    setFounderOverview(data)
+    return data
   }
   async function loadRepos() {
     try {
