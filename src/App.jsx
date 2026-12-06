@@ -12,7 +12,7 @@ import {
   Cloud, Code2, Command, GitBranch, Github, LayoutDashboard, MessageSquare,
   MoreHorizontal, PanelLeftClose, Plus, Search, Settings2, ShieldCheck,
   Sparkles, Terminal, Workflow, Zap, ArrowUp, Paperclip, Play, Check,
-  Clock3, Cpu, Plug, FolderGit2, ExternalLink, Mic, MicOff, Volume2
+  Clock3, CalendarCheck, Cpu, Plug, FolderGit2, ExternalLink, Mic, MicOff, Volume2
 } from 'lucide-react'
 
 const nav = [
