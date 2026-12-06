@@ -206,51 +206,44 @@ export default function App() {
       <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA ONE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> {apiStatus}</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
       <div className="content">
         {active==='Home' ? <>
-          <div className="home-welcome">
-            <span className="eyebrow"><Sparkles size={13}/> YOUR FOUNDER WORKSPACE</span>
-            <h1>Good to see you, Zainab.</h1>
-            <p>Tell Forge what you need in everyday language. You do not need to write code or know technical commands.</p>
-          </div>
-          <section className="home-start-grid">
-            <div className="panel home-ask-panel">
-              <div className="panel-top"><div><span className="eyebrow">START WITH A REQUEST</span><h2>What would you like Forge to do?</h2></div><Bot size={20}/></div>
-              <form onSubmit={submitTask}>
-                <textarea className="home-request" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="For example: Build a simple website for my new business, fix the images on my website, or explain how to improve Lissafi…"/>
-                <div className="home-request-bottom">
-                  <label className="home-mode-label">How should Forge help?
-                    <select value={mode} onChange={e=>setMode(e.target.value)}>
-                      <option value="Ask">Explain it to me</option>
-                      <option value="Build">Build it for me</option>
-                      <option value="Debug">Find and fix a problem</option>
-                      <option value="Autonomous">Plan and work with my approval</option>
-                    </select>
-                  </label>
-                  <button className="send-btn" type="submit" disabled={!prompt.trim()}>Send to Forge <ArrowUp size={15}/></button>
-                </div>
-              </form>
-              <div className="home-hint"><ShieldCheck size={13}/> Forge should explain technical decisions in plain language and ask before important changes.</div>
-              {notice&&<div className="notice">{notice}</div>}
+          <section className="founder-hero">
+            <div><span className="eyebrow"><Sparkles size={13}/> FOUNDER COMMAND CENTRE</span><h1>Your bigger picture.</h1><p>One calm place to run your work, businesses and ideas.</p></div>
+            <div className="hero-orbit"><div className="orbit-ring"/><div className="orbit-ring second"/><div className="orbit-core"><Command size={30}/></div></div>
+          </section>
+          <section className="founder-kpis">
+            <div className="founder-kpi"><span className="kpi-icon"><FolderGit2 size={19}/></span><div><small>Business workspaces</small><b>03</b></div><span className="kpi-note">Nexora · Lissafi · Publishing</span></div>
+            <div className="founder-kpi"><span className="kpi-icon"><Check size={19}/></span><div><small>Founder priorities</small><b>03</b></div><span className="kpi-note">Current focus areas</span></div>
+            <div className="founder-kpi"><span className="kpi-icon"><Bot size={19}/></span><div><small>Requests this session</small><b>{String(tasks.length).padStart(2,'0')}</b></div><span className="kpi-note">Local session activity</span></div>
+            <div className="founder-kpi"><span className="kpi-icon"><Cloud size={19}/></span><div><small>Cloud connection</small><b className="kpi-status">{apiStatus.startsWith('Connected')?'Connected':'Not connected'}</b></div><span className="kpi-note">Verified connection only</span></div>
+          </section>
+          <section className="founder-main-grid">
+            <div className="panel founder-portfolio"><div className="founder-panel-head"><div><span className="eyebrow">YOUR BUSINESS PORTFOLIO</span><h2>Business portfolio</h2></div><button className="text-btn" onClick={()=>setActive('Business HQ')}>View all <ArrowUp size={13}/></button></div>
+              <button className="portfolio-row" onClick={()=>setActive('Business HQ')}><span className="portfolio-logo nx-logo">N</span><span className="portfolio-copy"><b>NEXORA</b><small>AI, software & automation</small></span><span className="portfolio-open">Open <ChevronRight size={14}/></span></button>
+              <button className="portfolio-row" onClick={()=>setActive('Business HQ')}><span className="portfolio-logo li-logo">L</span><span className="portfolio-copy"><b>LISSAFI</b><small>Payments & business intelligence</small></span><span className="portfolio-open">Open <ChevronRight size={14}/></span></button>
+              <button className="portfolio-row" onClick={()=>setActive('Business HQ')}><span className="portfolio-logo au-logo"><BookOpen size={22}/></span><span className="portfolio-copy"><b>AUTHOR & PUBLISHING</b><small>Books, editorial & KDP</small></span><span className="portfolio-open">Open <ChevronRight size={14}/></span></button>
             </div>
-            <div className="panel home-setup-panel">
-              <div className="panel-top"><div><span className="eyebrow">FIRST-TIME SETUP</span><h2>Get Forge connected</h2></div><Settings2 size={19}/></div>
-              <div className="home-setup-step"><span>1</span><div><b>Connect the cloud engine</b><small>Needed for saved tasks and AI responses.</small></div><badge className="home-step-state">{apiStatus.startsWith('Connected')?'Connected':'Not connected'}</badge></div>
-              <div className="home-setup-step"><span>2</span><div><b>Connect GitHub</b><small>Lets Forge read your code and prepare changes.</small></div><badge className="home-step-state">Needs setup</badge></div>
-              <div className="home-setup-step"><span>3</span><div><b>Run your first test</b><small>Check that your project builds correctly.</small></div><badge className="home-step-state">After connection</badge></div>
-              <button className="connect-btn" onClick={()=>setActive('Connections')}>Open guided connections <ChevronRight size={14}/></button>
-              <p className="home-setup-note">Your cloud engine is not connected just because this screen opens. Forge will show a confirmed connection after a successful test.</p>
+            <div className="panel founder-priorities"><div className="founder-panel-head"><div><span className="eyebrow">FOUNDER FOCUS</span><h2>Today's priorities</h2></div><CalendarCheck size={19}/></div>
+              <div className="priority-row"><span>1</span><div><b>Move Nexora demos towards customers</b><small>Customer conversations and follow-up</small></div></div>
+              <div className="priority-row"><span>2</span><div><b>Continue Lissafi merchant onboarding</b><small>Prove value using real merchant records</small></div></div>
+              <div className="priority-row"><span>3</span><div><b>Improve author visibility</b><small>Build discovery and reader feedback</small></div></div>
+              <button className="text-btn" onClick={()=>setActive('Personal Manager')}>Open personal manager <ChevronRight size={13}/></button>
             </div>
           </section>
-          <section className="home-tools-grid">
-            <button className="panel home-tool" onClick={()=>setActive('GitHub Coding Agent')}><Github size={20}/><b>Work on my code</b><small>Ask Forge to inspect and improve a GitHub project.</small><span>Open coding workspace <ChevronRight size={13}/></span></button>
-            <button className="panel home-tool" onClick={()=>setActive('Forge Brain')}><BrainCircuit size={20}/><b>Plan a project</b><small>Turn an idea into a step-by-step plan.</small><span>Open project planner <ChevronRight size={13}/></span></button>
-            <button className="panel home-tool" onClick={()=>setActive('Copywriting Studio')}><PenLine size={20}/><b>Write something</b><small>Create professional copy for your brands and books.</small><span>Open writing studio <ChevronRight size={13}/></span></button>
-            <button className="panel home-tool" onClick={()=>setActive('Personal Manager')}><Activity size={20}/><b>Plan my day</b><small>Organise priorities, tasks and your daily brief.</small><span>Open personal manager <ChevronRight size={13}/></span></button>
+          <section className="founder-lower-grid">
+            <div className="panel founder-activity"><div className="founder-panel-head"><div><span className="eyebrow">WORKSPACE ACTIVITY</span><h2>Recent activity</h2></div><button className="text-btn" onClick={()=>setActive('Agent tasks')}>View all <ChevronRight size={13}/></button></div>
+              {tasks.length?tasks.slice(0,4).map(t=><div className="founder-activity-row" key={t.id}><span className="activity-pulse"/><small>Just now</small><div><b>{t.title}</b><span>{t.mode} · {t.status}</span></div></div>):<div className="founder-empty"><Activity size={19}/><b>Your workspace activity will appear here</b><span>Start with a request or open one of your business workspaces.</span></div>}
+            </div>
+            <div className="panel founder-ai"><div className="ai-glow"><div className="ai-orb"><Sparkles size={25}/></div></div><div className="founder-ai-copy"><span className="eyebrow">NEXORA AI</span><h2>Your founder assistant.</h2><p>Plan, organise and move your work forward with a clear next step.</p><button className="send-btn" onClick={()=>setActive('Nexora AI')}><Sparkles size={14}/> Open Nexora AI <ChevronRight size={14}/></button></div></div>
           </section>
-          <section className="home-bottom-grid">
-            <div className="panel"><div className="panel-top"><div><span className="eyebrow">RECENT REQUESTS</span><h2>Your activity</h2></div><button className="text-btn" onClick={()=>setActive('Agent tasks')}>See all <ChevronRight size={13}/></button></div>{tasks.length?tasks.slice(0,3).map(t=><div className="task-row" key={t.id}><div className="task-icon"><Bot size={15}/></div><div><b>{t.title}</b><small>{t.status}</small></div></div>):<div className="empty"><Bot size={22}/><b>No requests yet</b><p>Your work will appear here when you start.</p></div>}</div>
-            <div className="panel home-safety"><ShieldCheck size={20}/><div><b>You stay in control</b><p>Forge can prepare work, but publishing, sending messages, deleting data or spending money must require your approval. Paid AI services stay off unless you choose them.</p></div></div>
+          <section className="founder-quick-grid">
+            <button className="panel founder-quick" onClick={()=>setActive('GitHub Coding Agent')}><Code2 size={18}/><b>Forge Developer</b><small>Build and improve your software</small></button>
+            <button className="panel founder-quick" onClick={()=>setActive('Marketing')}><PenLine size={18}/><b>Marketing</b><small>Plan campaigns and create copy</small></button>
+            <button className="panel founder-quick" onClick={()=>setActive('Publishing House')}><BookOpen size={18}/><b>Publishing</b><small>Books, editing and KDP workflows</small></button>
+            <button className="panel founder-quick" onClick={()=>setActive('Connections')}><Plug size={18}/><b>Connections</b><small>Connect your services securely</small></button>
           </section>
-        </> : active==='Forge Brain' ? <ForgeBrain forgeApi={forgeApi} onNotice={setNotice}/> : active==='GitHub Coding Agent' ? <GitHubAgent forgeApi={forgeApi} onNotice={setNotice}/> : active==='Personal Manager' ? <PersonalManager forgeApi={forgeApi} onNotice={setNotice}/> : active==='Copywriting Studio' ? <CopywritingStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='KDP Publishing Desk' ? <KDPDesk forgeApi={forgeApi} onNotice={setNotice}/> : active==='Social & Communications' ? <SocialCommand forgeApi={forgeApi} onNotice={setNotice}/> : active==='Publishing House' ? <PublishingHouse mode="Editorial House" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Cover Studio' ? <PublishingHouse mode="Cover Studio" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Writer Studio' ? <WriterStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='Voice & Audiobooks' ? <>
+          <section className="founder-request-strip"><div><span className="eyebrow">NEED SOMETHING DONE?</span><b>Tell Forge what you need, in plain language.</b><small>You don't need to write code or know technical commands.</small></div><button className="send-btn" onClick={()=>setActive('Developer workspace')}>Open Forge <ChevronRight size={14}/></button></section>
+          {notice&&<div className="notice">{notice}</div>}
+        </>  : active==='Forge Brain' ? <ForgeBrain forgeApi={forgeApi} onNotice={setNotice}/> : active==='GitHub Coding Agent' ? <GitHubAgent forgeApi={forgeApi} onNotice={setNotice}/> : active==='Personal Manager' ? <PersonalManager forgeApi={forgeApi} onNotice={setNotice}/> : active==='Copywriting Studio' ? <CopywritingStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='KDP Publishing Desk' ? <KDPDesk forgeApi={forgeApi} onNotice={setNotice}/> : active==='Social & Communications' ? <SocialCommand forgeApi={forgeApi} onNotice={setNotice}/> : active==='Publishing House' ? <PublishingHouse mode="Editorial House" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Cover Studio' ? <PublishingHouse mode="Cover Studio" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Writer Studio' ? <WriterStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='Voice & Audiobooks' ? <>
           <div className="page-heading"><span className="eyebrow">VOICE & AUDIOBOOK STUDIO</span><h1>Give every word<br/><span>a voice.</span></h1><p>Voiceovers, fictional character voices, narration and full-length audiobook production.</p></div>
           <div className="studio-feature-grid">
             <div className="panel studio-feature"><div className="studio-feature-icon"><Activity size={21}/></div><span className="eyebrow">01 · FORGE VOICE</span><h2>Natural AI voiceovers</h2><p>Ad narration, UGC scripts, explainers, character dialogue and multilingual narration with delivery direction, pronunciation controls and take comparisons.</p><span className="connection-state">Speech engine not connected</span></div>
@@ -287,7 +280,7 @@ export default function App() {
           </div>
           {generatedSkill&&<div className="panel generated-skill"><div className="panel-top"><div><span className="eyebrow">03 · NEW DRAFT SKILL</span><h2>{generatedSkill.name}</h2></div><span className="connection-state">Draft · {generatedSkill.provider}</span></div><p>{generatedSkill.summary}</p><pre>{generatedSkill.instructions}</pre><button className="connect-btn" onClick={()=>activateSkill(generatedSkill.id)}>Approve and activate skill</button></div>}
           <div className="panel skill-library"><div className="panel-top"><div><span className="eyebrow">SKILL LIBRARY</span><h2>Reusable Forge skills</h2></div><span className="connection-state">{skills.length} saved</span></div>{skills.length?skills.map(x=><div className="source-row" key={x.id}><div className="source-icon"><BookOpen size={16}/></div><div><b>{x.name}</b><small>{x.category} · v{x.version} · {x.status}</small></div><span className="connection-state">{x.status}</span></div>):<div className="empty"><Sparkles size={22}/><b>Your skills will live here</b><p>Generate your first skill from a learning source.</p></div>}</div>
-        </> : active==='Workspace' ? <>
+        </> : active==='Developer workspace' ? <>
           <div className="welcome-row"><div><div className="eyebrow"><Sparkles size={13}/> YOUR AI DEVELOPMENT ENVIRONMENT</div><h1>Build something<br/><span>remarkable.</span></h1><p className="intro">Your projects, AI agents and developer tools — together in one workspace.</p></div><div className="welcome-orb"><div className="orb-ring ring-one"/><div className="orb-ring ring-two"/><div className="orb-core"><Command size={34}/></div></div></div>
           <section className="stats"><div className="stat"><span>ACTIVE PROJECT</span><b>{project}</b><small><GitBranch size={12}/> main branch</small></div><div className="stat"><span>AGENT TASKS</span><b>{tasks.length.toString().padStart(2,'0')}</b><small><Clock3 size={12}/> Session queue</small></div><div className="stat"><span>MODEL ROUTING</span><b>Multi-provider</b><small><Activity size={12}/> Fallback-ready design</small></div><div className="stat"><span>SPENDING MODE</span><b>₦0 upfront</b><small><ShieldCheck size={12}/> Paid calls disabled by default</small></div></section>
           <section className="build-grid"><div className="panel composer-panel"><div className="panel-top"><div><span className="eyebrow">START BUILDING</span><h2>What are we working on?</h2></div><span className="agent-badge"><span/> FORGE AGENT</span></div><div className="mode-tabs">{['Ask','Build','Debug','Autonomous'].map(m=><button className={mode===m?'active':''} onClick={()=>setMode(m)} key={m}>{m==='Ask'?<MessageSquare size={14}/>:m==='Debug'?<Zap size={14}/>:m==='Autonomous'?<Bot size={14}/>:<Code2 size={14}/>} {m}</button>)}</div><form onSubmit={submitTask}><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Describe what you want to build, fix or explore..."/><div className="composer-footer"><div><button type="button" className="subtle-btn" onClick={toggleVoiceInput}>{voiceListening?<MicOff size={14}/>:<Mic size={14}/>} {voiceListening?"Stop voice input":"Speak"}</button><button type="button" className="subtle-btn"><Paperclip size={14}/> Add context</button><button type="button" className="subtle-btn"><FolderGit2 size={14}/> {project} <ChevronDown size={13}/></button></div><button className="send-btn" type="submit">Queue task <ArrowUp size={15}/></button></div></form><div className="composer-note"><ShieldCheck size={13}/> Tasks are queued locally in this preview; execution activates after secure provider setup.</div>{notice&&<div className="notice">{notice}</div>}</div>
