@@ -4,7 +4,7 @@ import { GitBranch, Github, ShieldCheck, Sparkles, FileCode2, RefreshCw, CheckCi
 export default function GitHubAgent({ forgeApi, onNotice }) {
   const [repo,setRepo]=useState('zainabsunusiibrahim1111-dotcom/Nexora-Forge')
   const [baseBranch,setBaseBranch]=useState('main')
-  const [branchName,setBranchName]=useState('forge/approved-update')
+  const [branchName,setBranchName]=useState('forge/approved-'+Date.now())
   const [request,setRequest]=useState('')
   const [tree,setTree]=useState([])
   const [selected,setSelected]=useState([])
@@ -29,7 +29,7 @@ export default function GitHubAgent({ forgeApi, onNotice }) {
   async function makeProposal(e){
     e.preventDefault();setBusy(true);setError('');setProposal(null);setApplied(null)
     try{
-      const data=await forgeApi('/api/github/agent/propose',{method:'POST',body:JSON.stringify({repo,baseBranch,paths:selected,request})})
+      const data=await forgeApi('/api/github/agent/propose?repo='+encodeURIComponent(repo),{method:'POST',body:JSON.stringify({repo,baseBranch,paths:selected,request})})
       setProposal(data)
     }catch(e){setError(e.message)}
     finally{setBusy(false)}
@@ -40,7 +40,7 @@ export default function GitHubAgent({ forgeApi, onNotice }) {
     if(!ok)return
     setBusy(true);setError('')
     try{
-      const data=await forgeApi('/api/github/agent/apply',{method:'POST',body:JSON.stringify({approved:true,repo,baseBranch,branchName,files:proposal.files})})
+      const data=await forgeApi('/api/github/agent/apply?repo='+encodeURIComponent(repo),{method:'POST',body:JSON.stringify({approved:true,repo,baseBranch,branchName,files:proposal.files})})
       setApplied(data);onNotice('Approved changes committed to '+data.branch+'.')
     }catch(e){setError(e.message)}
     finally{setBusy(false)}
