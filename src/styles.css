@@ -71,3 +71,6 @@
 .brain-speech-interim{display:block;color:#a8c6e1;font-size:9px;margin-top:7px}
 .brain-report-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 @media(max-width:560px){.brain-report-actions{align-items:flex-start;flex-direction:column}}
+
+/* Forge Brain execution queue */
+.brain-task-queue{margin-top:14px;padding:18px}.brain-queue-list{display:flex;flex-direction:column}.brain-queue-row{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid #2b3540}.brain-queue-number{font:700 10px Manrope;color:#83a9ce;padding-top:2px}.brain-queue-row>div{flex:1;min-width:0}.brain-queue-row b,.brain-queue-row small{display:block}.brain-queue-row b{font-size:10px;color:#d8e2eb}.brain-queue-row small{font-size:8px;color:#8796a5;margin-top:5px;line-height:1.5}.brain-queue-row details{margin-top:8px;color:#9cb5cd;font-size:9px}.brain-queue-row details pre{white-space:pre-wrap;max-height:400px;overflow:auto;background:#11161c;border:1px solid #303944;border-radius:7px;padding:12px;color:#cbd6e0;font:9px/1.7 \"DM Sans\",sans-serif}.brain-task-error{color:#e2a3a3!important}.brain-task-queue .brain-footnote{margin-top:12px}
