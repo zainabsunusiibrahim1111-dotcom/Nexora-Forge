@@ -1,7 +1,19 @@
 # Social & Communications Command
 
 ## Mission
-A unified command centre for Instagram, TikTok, WhatsApp Business and business calling. It combines content planning, inbox triage, customer support, lead follow-up and communication analytics while keeping account owners in control.
+A unified command centre for Instagram, TikTok, WhatsApp Business and business calling. It combines content planning, inbox reply assistance, lead follow-up and AI receptionist design while keeping account owners in control.
+
+## Current implementation
+The Social & Communications screen includes:
+- Channel selector for Instagram, TikTok, WhatsApp and Calls.
+- AI-assisted content draft generation for selected brand, channel, format and objective.
+- Browser-session draft saving with a review stage label.
+- Customer reply suggestions from user-pasted conversation context.
+- AI receptionist call-flow script drafting with human handoff and disclosure reminders.
+- Manual lead register with a user confirmation that they have permission or another appropriate lawful basis to retain the contact.
+- Draft-first safety messaging: nothing is sent, published or called from this interface.
+
+Drafts and leads are currently held in component memory only. They are not durable across reloads and are not shared across devices. The screen calls the configured Forge `/api/chat` endpoint for AI assistance.
 
 ## Channels and realistic API scope
 
@@ -17,19 +29,20 @@ Use the WhatsApp Business Platform / Cloud API for opted-in business conversatio
 ### Calls
 Calling is a separate telephony integration, not a feature automatically granted by Instagram/TikTok/WhatsApp. Design a provider adapter for a lawful business phone system/VoIP provider. Inbound calls may be answered by an AI receptionist; outbound calls require explicit business purpose, lawful basis/consent where required, caller identification and opt-out handling. Recording/transcription requires clear notice and compliance with applicable law.
 
-## Command-centre modules
+## Planned command-centre modules
 - Unified inbox with channel, account, customer, conversation and consent context.
 - Social calendar with draft, review, approved, scheduled, published and failed states.
-- Content planner: campaign, platform, format, creative asset, caption, CTA and target date.
-- Reply assistant with suggested responses, customer history and escalation rules.
-- Lead/customer CRM with source, status, owner, next action and contact preferences.
+- Official account OAuth connections, scoped permissions and webhook processing.
+- Content planner with campaign, platform, format, creative asset, caption, CTA and target date.
+- Reply assistant with customer history, escalation rules and human approval.
+- Cloud CRM with source, status, owner, next action and contact preferences.
 - Comment moderation queues; hide/delete/block actions require permissions and configurable approval.
-- AI receptionist: intent detection, FAQs, business hours, booking/lead capture, transfer to a human and call summary.
+- AI receptionist integration for FAQs, business hours, booking/lead capture, transfer to a human and call summary.
 - Analytics: reach, views, watch time, engagement, replies, leads and conversions only where the connected API exposes them.
 - Audit log showing who/what drafted, approved, sent, published or changed each item.
 
 ## Autonomy and approvals
-- Draft: Forge can create copy and assets.
+- Draft: Forge can create copy and scripts.
 - Review: user or delegated team member approves.
 - Scheduled: send/publish only after explicit approval and confirmed API support.
 - Autonomous: limited to user-configured low-risk tasks such as labelling or drafting. Never silently spend ad budget, send bulk messages, call prospects, delete content, block users or make public claims.
@@ -37,5 +50,5 @@ Calling is a separate telephony integration, not a feature automatically granted
 ## Security and compliance
 OAuth per channel/account; least-privilege scopes; encrypted tokens; webhook signature verification; tenant separation; rate limiting; idempotency; retention controls; export/delete tools; role-based access; audit trails. Never ask users to paste passwords, OTPs or session cookies.
 
-## Implementation status
-Specification only. Current Forge navigation has placeholder WhatsApp and Instagram connection labels; there is no live social publishing, inbox, TikTok, WhatsApp API or calling provider connected.
+## Not yet connected
+There is no live social publishing, scheduling, unified inbox, Instagram/TikTok/WhatsApp OAuth, WhatsApp webhook, platform analytics sync, telephony provider, live AI calling, call recording or transcription. These require approved platform access, server-side credentials, a persistent database and in some cases paid third-party services. Do not claim these features are operational until end-to-end tests pass.
