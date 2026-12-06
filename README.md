@@ -29,7 +29,11 @@ NEXORA FORGE is a cloud-first, free-first AI workspace combining software engine
 - [Marketing Department](docs/MARKETING-DEPARTMENT.md)
 - [Financial Strategy Department](docs/FINANCIAL-STRATEGY-DEPARTMENT.md)
 
-## Run locally
+## Additional departments\n
+- [Professional Copywriting Studio](docs/COPYWRITING-STUDIO.md)
+- [Social & Communications Command](docs/SOCIAL-COMMUNICATIONS-COMMAND.md)
+- [Amazon KDP Publishing Desk](docs/KDP-PUBLISHING-DESK.md)
+\n## Run locally
 
 ```bash
 npm install
