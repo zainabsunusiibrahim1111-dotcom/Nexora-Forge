@@ -35,10 +35,10 @@ async function providerChat(body, env) {
   const requested = body.provider || "auto";
   const providers = [];
   if ((requested === "auto" || requested === "workers-ai") && env.AI) providers.push("workers-ai");
-  if ((requested === "auto" || requested === "openai") && env.OPENAI_API_KEY) providers.push("openai");
-  if ((requested === "auto" || requested === "anthropic") && env.ANTHROPIC_API_KEY) providers.push("anthropic");
+  if (requested === "openai" && env.OPENAI_API_KEY) providers.push("openai");
+  if (requested === "anthropic" && env.ANTHROPIC_API_KEY) providers.push("anthropic");
   if (requested !== "auto" && !providers.length) throw new Error(`The ${requested} provider is not configured on the server.`);
-  if (!providers.length) throw new Error("No provider is configured. Add a Workers AI binding or server-side provider secret.");
+  if (!providers.length) throw new Error(requested === "auto" ? "No free-first model is configured. Enable the Workers AI binding. Paid providers require explicit provider selection." : "No provider is configured. Add the selected provider secret on the server.");
   const errors = [];
   for (const provider of providers) {
     try {
@@ -375,7 +375,7 @@ export default {
         if(claimed.meta?.changes!==1){message.ack();continue;}
         await env.DB.prepare("INSERT INTO brain_events (id,run_id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?,?)")
           .bind(id(),task.run_id,task.id,"task.in_progress",JSON.stringify({worker:"brain-queue"}),timestamp).run();
-        const result=await providerChat({provider:"auto",messages:[
+        const result=await providerChat({provider:"workers-ai",messages:[
           {role:"system",content:"You are a specialist working inside NEXORA FORGE. Complete the assigned work as far as possible using only the context provided. Produce concrete deliverables, decisions, steps, code snippets or checks as appropriate. Never claim to have accessed external systems, modified files, run tests or deployed unless a tool actually did so. Label assumptions and blockers clearly. Respect the founder's zero-spend policy."},
           {role:"user",content:"PROJECT: "+task.project+"\nFOUNDER BRIEF:\n"+task.brief+"\n\nAPPROVED PLAN:\n"+task.plan_text.slice(0,18000)+"\n\nYOUR ROLE: "+task.specialist+"\nTASK: "+task.title+"\nDETAILS: "+task.description+"\n\nComplete this task and return the actual work product with a short verification checklist."}
         ]},env);
