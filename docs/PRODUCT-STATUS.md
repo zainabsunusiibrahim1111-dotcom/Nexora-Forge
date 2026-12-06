@@ -11,7 +11,11 @@
 - Voice & Audiobook Studio: natural TTS, fictional voices, narration, chapter production and audiobook mastering.
 - Website Connect: authorised website/CMS/repository connections, site understanding, draft-first publishing and rollback.
 
-## Implemented in this foundation
+## Newly specified departments (not yet integrated runtimes)\n
+- Professional Copywriting Studio: specialist copy roles, separate brand voices, platform-native writing, quality checks and factual-claims safeguards (docs/COPYWRITING-STUDIO.md).
+- Social & Communications Command: Instagram, TikTok, WhatsApp Business and telephony architecture, unified inbox, content calendar, AI receptionist, approval gates and compliance boundaries (docs/SOCIAL-COMMUNICATIONS-COMMAND.md).
+- Amazon KDP Publishing Desk: title records, policy-aware preflight, AI disclosure checks, metadata, manuscript/cover QA and launch workflow (docs/KDP-PUBLISHING-DESK.md).
+\n## Implemented in this foundation
 - Premium dark workspace shell and responsive navigation.
 - Ask / Build / Debug / Autonomous task modes (UI).
 - Cloudflare Worker API with Workers AI/OpenAI/Anthropic adapters.
