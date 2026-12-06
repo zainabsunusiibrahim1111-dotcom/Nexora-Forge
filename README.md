@@ -8,7 +8,7 @@ NEXORA FORGE is a cloud-first, free-first AI workspace combining software engine
 - Cloudflare Worker API with Workers AI, OpenAI and Anthropic model adapters.
 - GitHub repository, branch, file and pull request foundation with approval gates.
 - Visual Learning & Skill Studio for user-provided transcripts and notes.
-- Writer Studio with manuscript editor, local autosave, typewriter focus mode, counts, AI suggestions and TXT/Markdown export.
+- Professional Copywriting Studio with separate brand voice briefs, platform formats, copy generation and draft review.\n- Amazon KDP Publishing Desk with book preflight intake, author-confirmed checklist, AI-assisted review and official policy links.\n- Writer Studio with manuscript editor, local autosave, typewriter focus mode, counts, AI suggestions and TXT/Markdown export.
 - Personal Manager with editable personal profile, separate business workspaces, manual daily task planner and AI-generated daily brief from user-provided context.
 - Publishing House editorial intake and professional editorial assessment workflow.
 - Cover Studio design brief and art-direction workflow.
@@ -30,7 +30,7 @@ NEXORA FORGE is a cloud-first, free-first AI workspace combining software engine
 - [Financial Strategy Department](docs/FINANCIAL-STRATEGY-DEPARTMENT.md)
 
 ## Additional departments\n
-- [Professional Copywriting Studio](docs/COPYWRITING-STUDIO.md)
+- [Professional Copywriting Studio](docs/COPYWRITING-STUDIO.md)\n- [Amazon KDP Publishing Desk](docs/KDP-PUBLISHING-DESK.md)
 - [Social & Communications Command](docs/SOCIAL-COMMUNICATIONS-COMMAND.md)
 - [Amazon KDP Publishing Desk](docs/KDP-PUBLISHING-DESK.md)
 \n## Run locally
@@ -47,7 +47,7 @@ See docs/DEPLOYMENT.md. Create a Cloudflare D1 database, replace the placeholder
 
 ## Important limitations
 
-Personal Manager data currently saves in this browser only. Cross-device memory, scheduled briefings, calendar/email integrations and secure cloud profile storage are not connected. AI daily briefs require a configured model provider and use only context the user supplies in this prototype. No calendar events are created.
+Copywriting Studio and KDP Desk are initial interfaces that call the configured model provider. Copy drafts are not published. KDP book details/checklist currently live only in component state; no cloud title library, file upload inspection, KDP account connection or automated submission exists. The KDP review is advisory and must be checked against current official Amazon guidance.\n\nPersonal Manager data currently saves in this browser only. Cross-device memory, scheduled briefings, calendar/email integrations and secure cloud profile storage are not connected. AI daily briefs require a configured model provider and use only context the user supplies in this prototype. No calendar events are created.
 
 Writer Studio is an initial browser-local editor. Cloud sync, advanced publishing exports and full manuscript management remain future work. Publishing House and Cover Studio currently create written assessments/art directions; no full image-generation, typography/layout or print-ready cover pipeline is connected. Voice generation and audiobook rendering are not connected. Website OAuth/CMS publishing is not connected. Video generation requires suitable inference compute; application code alone cannot make GPU inference free.
 
