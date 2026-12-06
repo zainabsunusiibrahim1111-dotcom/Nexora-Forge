@@ -257,6 +257,38 @@ export default {
         await audit(env,"github.agent.apply",repoName,"success",branchName+" · "+files.length+" files");
         return response({success:true,branch:branchName,commit:lastCommit,url:"https://github.com/"+repoName+"/tree/"+branchName,files:files.map(f=>f.path),testsRun:false},request,env,201);
       }
+      // Ephemeral GitHub Actions workspace. Runs only in this repository with a read-only job token.
+      if (url.pathname === "/api/github/workspace/run" && request.method === "POST") {
+        const body=await request.json();
+        const targetRepo=String(body.repo||"");
+        const refName=String(body.ref||"");
+        const command=String(body.command||"").trim();
+        const runLabel=String(body.runLabel||"");
+        if(targetRepo!==repoName||!validRepo) return response({error:"Workspace execution is restricted to the connected repository."},request,env,403);
+        if(!/^[A-Za-z0-9_./-]{1,180}$/.test(refName)||refName.includes("..")||refName.startsWith("/")||refName.endsWith("/")||refName.includes("//")) return response({error:"A valid existing branch or tag ref is required."},request,env,400);
+        if(body.approved!==true) return response({error:"Explicit approval is required before starting a cloud command."},request,env,403);
+        if(!command||command.length>1200||/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(command)) return response({error:"Enter a command of 1–1,200 characters."},request,env,400);
+        if(!/^[A-Za-z0-9-]{12,80}$/.test(runLabel)) return response({error:"A valid unique run label is required."},request,env,400);
+        const dispatchedAt=now();
+        await gh("/repos/"+repoName+"/actions/workflows/forge-workspace.yml/dispatches","POST",{ref:refName,inputs:{ref:refName,command,run_label:runLabel}});
+        await audit(env,"github.workspace.dispatch",repoName,"success",refName+" · "+runLabel);
+        return response({accepted:true,runLabel,ref:refName,dispatchedAt,message:"Cloud workspace job accepted by GitHub. Refresh status in a few seconds."},request,env,202);
+      }
+      if (url.pathname === "/api/github/workspace/run" && request.method === "GET") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const runLabel=String(url.searchParams.get("runLabel")||"");
+        const refName=String(url.searchParams.get("ref")||"");
+        if(!/^[A-Za-z0-9-]{12,80}$/.test(runLabel)||!refName) return response({error:"runLabel and ref are required."},request,env,400);
+        const list=await gh("/repos/"+repoName+"/actions/workflows/forge-workspace.yml/runs?event=workflow_dispatch&branch="+encodeURIComponent(refName)+"&per_page=20");
+        const run=(list.workflow_runs||[]).find(x=>x.name==="Forge workspace · "+runLabel);
+        if(!run) return response({found:false,status:"queued",runLabel,message:"GitHub is starting the isolated runner. Refresh shortly."},request,env,202);
+        const jobs=await gh("/repos/"+repoName+"/actions/runs/"+run.id+"/jobs?per_page=20");
+        const job=(jobs.jobs||[])[0];
+        const steps=(job?.steps||[]).map(s=>({name:s.name,status:s.status,conclusion:s.conclusion}));
+        await audit(env,"github.workspace.status",repoName,"success",runLabel+" · "+(run.conclusion||run.status));
+        return response({found:true,id:run.id,name:run.name,status:run.status,conclusion:run.conclusion,html_url:run.html_url,created_at:run.created_at,updated_at:run.updated_at,jobs:steps},request,env);
+      }
+
       if (url.pathname === "/api/learning/sources" && request.method === "GET") {
         const rows=await env.DB.prepare("SELECT id,platform,source_url,title,source_type,notes,status,created_at FROM learning_sources ORDER BY created_at DESC LIMIT 100").all();
         return response({sources:rows.results||[]},request,env);
