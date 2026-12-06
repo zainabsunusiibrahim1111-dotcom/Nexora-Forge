@@ -24,7 +24,7 @@
 - Ask / Build / Debug / Autonomous task modes (UI).
 - Cloudflare Worker API with Workers AI/OpenAI/Anthropic adapters.
 - D1 persistence for tasks, MCP registry, audit events, learning sources, reusable skills and Forge Brain runs/task graphs/events. Cloudflare Queue consumer is configured for specialist model jobs.
-- GitHub repository listing, branches, recursive file tree, file reads/writes and pull requests.
+- GitHub repository listing, branches, recursive file tree, file reads/writes and pull requests. New approval-gated GitHub Coding Agent can read up to eight user-selected text files, generate complete-file proposals, validate base blob SHAs and commit approved changes to a new branch.
 - Visual Learning & Skill Studio with user-provided transcripts/notes, skill generation and activation.
 - Copywriting Studio implemented interface: brand/voice brief, format and audience controls, factual-proof guardrails, AI draft generation and copy-to-clipboard.
 - Amazon KDP Desk implemented interface: book metadata intake, author-confirmed preflight checklist, AI-assisted review and links to official KDP help pages. It does not connect to the KDP account or inspect uploaded files.
@@ -46,7 +46,7 @@
 - Marketing execution and finance analysis runtimes.
 - Isolated terminal/workspace, live event streaming, safe GitHub code-writing agent, MCP tool execution, durable cross-device founder memory, calendar integrations, and automated checkpoint recovery.
 - Full YouTube OAuth/caption retrieval and video/frame analysis; Meta OAuth and authorised Instagram media import.
-- Isolated terminal/container execution, package installs, tests, browser preview and autonomous repo edits.
+- Isolated terminal/container execution, package installs, tests, browser preview, multi-step tool-calling autonomous repo edits and MCP protocol execution. The GitHub Coding Agent currently creates reviewed complete-file proposals and applies them only to a new branch; it does not run tests.
 - Full MCP protocol discovery and tool execution.
 - Social & Communications: OAuth, live inboxes, publishing/scheduling, analytics, WhatsApp webhooks, TikTok posting, telephony and cross-device cloud persistence.
 - End-to-end security tests and production deployment.
