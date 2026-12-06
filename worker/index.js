@@ -450,6 +450,72 @@ export default {
         await audit(env,"brain.task."+body.status,task.id,"success",task.title);
         return response({id:task.id,status:body.status,updated_at:timestamp},request,env);
       }
+      // Founder workspace APIs: single-founder private deployment, protected by FORGE_ACCESS_TOKEN.
+      if (url.pathname === "/api/founder/overview" && request.method === "GET") {
+        const [workspaces, projects, tasks, counts] = await Promise.all([
+          env.DB.prepare("SELECT id,slug,name,category,description,created_at,updated_at FROM founder_workspaces ORDER BY sort_order,name").all(),
+          env.DB.prepare("SELECT p.id,p.workspace_id,p.name,p.description,p.status,p.created_at,p.updated_at,w.name AS workspace_name FROM founder_projects p LEFT JOIN founder_workspaces w ON w.id=p.workspace_id ORDER BY p.updated_at DESC LIMIT 50").all(),
+          env.DB.prepare("SELECT t.id,t.workspace_id,t.project_id,t.title,t.description,t.status,t.priority,t.due_at,t.created_at,t.updated_at,w.name AS workspace_name,p.name AS project_name FROM founder_tasks t LEFT JOIN founder_workspaces w ON w.id=t.workspace_id LEFT JOIN founder_projects p ON p.id=t.project_id ORDER BY CASE t.status WHEN 'in_progress' THEN 0 WHEN 'todo' THEN 1 WHEN 'blocked' THEN 2 ELSE 3 END,t.updated_at DESC LIMIT 100").all(),
+          env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='done' THEN 1 ELSE 0 END) AS done,SUM(CASE WHEN status='in_progress' THEN 1 ELSE 0 END) AS in_progress FROM founder_tasks").first()
+        ]);
+        return response({workspaces:workspaces.results||[],projects:projects.results||[],tasks:tasks.results||[],taskSummary:counts||{total:0,done:0,in_progress:0}},request,env);
+      }
+      if (url.pathname === "/api/founder/workspaces" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,slug,name,category,description,created_at,updated_at FROM founder_workspaces ORDER BY sort_order,name").all();
+        return response({workspaces:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/founder/workspaces" && request.method === "POST") {
+        const body=await request.json();
+        const slug=String(body.slug||"").trim().toLowerCase();
+        const name=String(body.name||"").trim();
+        if(!/^[a-z0-9-]{2,50}$/.test(slug)||!name||name.length>100) return response({error:"Provide a workspace name and a short lowercase slug."},request,env,400);
+        const workspaceId=id(),timestamp=now();
+        await env.DB.prepare("INSERT INTO founder_workspaces (id,slug,name,category,description,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(workspaceId,slug,name,String(body.category||"business").slice(0,40),String(body.description||"").slice(0,500),100,timestamp,timestamp).run();
+        await audit(env,"founder.workspace.create",workspaceId,"success",name);
+        return response({id:workspaceId,slug,name,created_at:timestamp},request,env,201);
+      }
+      if (url.pathname === "/api/founder/projects" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT p.*,w.name AS workspace_name FROM founder_projects p LEFT JOIN founder_workspaces w ON w.id=p.workspace_id ORDER BY p.updated_at DESC LIMIT 100").all();
+        return response({projects:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/founder/projects" && request.method === "POST") {
+        const body=await request.json(),name=String(body.name||"").trim();
+        if(!name||name.length>160) return response({error:"Project name is required (maximum 160 characters)."},request,env,400);
+        const projectId=id(),timestamp=now(),workspaceId=body.workspaceId||null;
+        if(workspaceId&&!await env.DB.prepare("SELECT id FROM founder_workspaces WHERE id=?").bind(workspaceId).first()) return response({error:"Workspace not found."},request,env,404);
+        await env.DB.prepare("INSERT INTO founder_projects (id,workspace_id,name,description,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
+          .bind(projectId,workspaceId,name,String(body.description||"").slice(0,2000),"active",timestamp,timestamp).run();
+        await audit(env,"founder.project.create",projectId,"success",name);
+        return response({id:projectId,workspace_id:workspaceId,name,status:"active",created_at:timestamp},request,env,201);
+      }
+      if (url.pathname === "/api/founder/tasks" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT * FROM founder_tasks ORDER BY updated_at DESC LIMIT 200").all();
+        return response({tasks:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/founder/tasks" && request.method === "POST") {
+        const body=await request.json(),title=String(body.title||"").trim();
+        if(!title||title.length>240) return response({error:"Task title is required (maximum 240 characters)."},request,env,400);
+        const workspaceId=body.workspaceId||null,projectId=body.projectId||null;
+        if(workspaceId&&!await env.DB.prepare("SELECT id FROM founder_workspaces WHERE id=?").bind(workspaceId).first()) return response({error:"Workspace not found."},request,env,404);
+        if(projectId&&!await env.DB.prepare("SELECT id FROM founder_projects WHERE id=?").bind(projectId).first()) return response({error:"Project not found."},request,env,404);
+        const taskId=id(),timestamp=now(),priority=["low","normal","high","urgent"].includes(body.priority)?body.priority:"normal";
+        await env.DB.prepare("INSERT INTO founder_tasks (id,workspace_id,project_id,title,description,status,priority,due_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+          .bind(taskId,workspaceId,projectId,title,String(body.description||"").slice(0,4000),"todo",priority,body.dueAt||null,timestamp,timestamp).run();
+        await audit(env,"founder.task.create",taskId,"success",title);
+        return response({id:taskId,title,status:"todo",priority,created_at:timestamp},request,env,201);
+      }
+      const founderTaskMatch=url.pathname.match(/^\/api\/founder\/tasks\/([\w-]+)$/);
+      if(founderTaskMatch&&request.method==="PATCH"){
+        const body=await request.json(),task=await env.DB.prepare("SELECT id,status FROM founder_tasks WHERE id=?").bind(founderTaskMatch[1]).first();
+        if(!task)return response({error:"Task not found."},request,env,404);
+        const statuses=["todo","in_progress","blocked","done","cancelled"];
+        if(body.status&&!statuses.includes(body.status))return response({error:"Choose a valid task status."},request,env,400);
+        const timestamp=now();
+        await env.DB.prepare("UPDATE founder_tasks SET status=?,updated_at=? WHERE id=?").bind(body.status||task.status,timestamp,task.id).run();
+        await audit(env,"founder.task.update",task.id,"success",body.status||task.status);
+        return response({id:task.id,status:body.status||task.status,updated_at:timestamp},request,env);
+      }
       if (url.pathname === "/api/audit" && request.method === "GET") {
         const rows=await env.DB.prepare("SELECT * FROM audit_events ORDER BY created_at DESC LIMIT 100").all();
         return response({events:rows.results||[]},request,env);
