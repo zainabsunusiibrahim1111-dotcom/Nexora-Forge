@@ -1,6 +1,8 @@
 # NEXORA FORGE product status
 
 ## Product direction now defined
+- Professional Marketing Department: strategy, research, brand positioning, content, growth, performance marketing, SEO, campaign execution controls and measurement (`docs/MARKETING-DEPARTMENT.md`).
+- Financial Strategy Department: SME finance, budgeting, cash-flow, forecasting, unit economics, reconciliations, risk analysis and investment education with regulated-advice boundaries (`docs/FINANCIAL-STRATEGY-DEPARTMENT.md`).
 - Manager Brain: human-style project leadership loop, specialist roles, task state, persistent checkpoints, decision log, autonomy levels and approval boundaries (`docs/MANAGER-BRAIN.md`).
 - Creative Studio: image generation provider architecture, professional graphic-design workflow, art direction, motion/video production workflow and quality review (`docs/CREATIVE-STUDIO.md`).
 
@@ -19,6 +21,8 @@
 
 ## Not yet implemented / requires credentials or additional infrastructure
 - User sign-in, tenant isolation and production session management.
+- Marketing execution runtime: connected analytics/ad platforms, campaign management, attribution dashboards, content scheduling and approval workflows.
+- Finance analysis runtime: secure bank/accounting connectors, reconciliation engine, budgeting/forecasting models, financial dashboards and approval-controlled workflows.
 - Manager orchestration runtime: durable project/task state machine, dependency scheduler, specialist-agent delegation, decision log, checkpoints and manager review loop.
 - Creative Studio runtime/UI: connected image-generation and editing providers, asset library/versioning, design canvas/export pipeline, motion timeline and rendered video generation.
 - Full YouTube OAuth/caption retrieval and video/frame analysis.
