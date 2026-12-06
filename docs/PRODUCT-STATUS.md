@@ -5,7 +5,7 @@
 - Publishing House & Editorial Department: developmental editing, line editing, copyediting, proofreading, continuity and production QA (docs/PUBLISHING-EDITORIAL-HOUSE.md).
 - Book Cover & Publishing Art Studio: art direction, original artwork, typography/layout, full-wrap cover production and print QA (docs/BOOK-COVER-STUDIO.md).
 - Professional Marketing Department and Financial Strategy Department.
-- Forge Brain: founder brief intake, autonomy/budget/deadline controls, specialist matching, model-generated plan, and a durable Cloudflare D1 task graph with server-side run records, task dependencies, approval state, event history and checkpoint fields. Plan approval activates the task queue but does not execute tools.
+- Forge Brain: founder brief intake, specialist planning, durable D1 task graph, approval-gated Cloudflare Queue dispatch, sequential specialist model jobs, dependency unlocking, retry handling, event history and result/checkpoint storage. Specialist jobs generate work products but do not yet operate shell, GitHub writes or MCP tools.
 - Creative Studio and AI Advertising & Video Production Engine: image/video generation, UGC character continuity, scripts, storyboards, timeline editing, rendering and QA.
 - Writer Studio: author/editor workflow, typewriter editing, manuscript structure, style/canon memory and publishing exports.
 - Voice & Audiobook Studio: natural TTS, fictional voices, narration, chapter production and audiobook mastering.
@@ -23,7 +23,7 @@
 - Premium dark workspace shell and responsive navigation.
 - Ask / Build / Debug / Autonomous task modes (UI).
 - Cloudflare Worker API with Workers AI/OpenAI/Anthropic adapters.
-- D1 persistence for tasks, MCP registry, audit events, learning sources, reusable skills and Forge Brain runs/task graphs/events.
+- D1 persistence for tasks, MCP registry, audit events, learning sources, reusable skills and Forge Brain runs/task graphs/events. Cloudflare Queue consumer is configured for specialist model jobs.
 - GitHub repository listing, branches, recursive file tree, file reads/writes and pull requests.
 - Visual Learning & Skill Studio with user-provided transcripts/notes, skill generation and activation.
 - Copywriting Studio implemented interface: brand/voice brief, format and audience controls, factual-proof guardrails, AI draft generation and copy-to-clipboard.
@@ -44,7 +44,7 @@
 - Website: domain verification, crawler, GitHub site manager, Cloudflare OAuth/API, WordPress and CMS connectors, preview/publish/rollback.
 - Creative Studio runtime: image/video providers, asset library, R2 pipeline, GPU workers, generation queue, timeline editor and FFmpeg rendering.
 - Marketing execution and finance analysis runtimes.
-- Persistent specialist execution runtime, independent specialist model calls, queue/consumer processing, isolated execution, tool adapters, live event streaming and automatic checkpoint recovery. Durable run/task records and explicit server-side plan approval are now implemented.
+- Isolated terminal/workspace, live event streaming, safe GitHub code-writing agent, MCP tool execution, durable cross-device founder memory, calendar integrations, and automated checkpoint recovery.
 - Full YouTube OAuth/caption retrieval and video/frame analysis; Meta OAuth and authorised Instagram media import.
 - Isolated terminal/container execution, package installs, tests, browser preview and autonomous repo edits.
 - Full MCP protocol discovery and tool execution.
@@ -56,3 +56,6 @@
 Personal and business memory must be user-controlled, inspectable, correctable, exportable and deletable. Never silently ingest private sources or infer sensitive facts. Keep personal and business data separated. Require explicit approval for external actions.
 
 A free-first architecture can use local/open models and free quotas where available, but does not guarantee unlimited free cloud inference. Video, high-quality speech and image generation require suitable compute. Paid providers must be opt-in and clearly priced. Never claim an action succeeded unless the connected service confirms it.
+
+- Voice controls: push-to-talk dictation in the main coding workspace and Forge Brain, plus browser speech playback for Brain reports. Browser/OS speech support varies; no custom TTS or streaming voice service is connected.
+- Deployment requires a real D1 database ID, Queue creation, Worker secrets, exact frontend CORS origin, Worker deployment and frontend Worker URL/token configuration. See `docs/EXECUTION-RUNTIME-SETUP.md` and `docs/VOICE-CONTROL.md`.
