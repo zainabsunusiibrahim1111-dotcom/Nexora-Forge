@@ -204,7 +204,7 @@ export default function App() {
 
   return <div className="shell">
     {sidebar && <><button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setSidebar(false)}/><aside className="sidebar">
-      <div className="brand"><div className="brand-mark"><Command size={18}/></div><div><b>NEXORA</b><span>ONE</span></div><button className="icon-btn collapse" onClick={()=>setSidebar(false)} aria-label="Collapse sidebar"><PanelLeftClose size={16}/></button></div>
+      <div className="brand"><div className="brand-mark"><img src="/brand/nexora-mark.svg" alt="Nexora logo" /></div><div><b>NEXORA</b><span>ONE</span></div><button className="icon-btn collapse" onClick={()=>setSidebar(false)} aria-label="Collapse sidebar"><PanelLeftClose size={16}/></button></div>
       <div className="workspace-switch"><div className="workspace-avatar">N</div><div><b>Personal workspace</b><small>Free-first environment</small></div><ChevronDown size={15}/></div>
       <div className="nav-label">NEXORA ONE</div>
       {nav.map(item => <button key={item.label} className={'nav-item '+(active===item.label?'selected':'')} onClick={()=>setActive(item.label)}><item.icon size={17}/><span>{item.label}</span>{item.label==='Agent tasks'&&tasks.length>0&&<em>{tasks.length}</em>}</button>)}
@@ -228,8 +228,8 @@ export default function App() {
           </section>
           <section className="founder-main-grid">
             <div className="panel founder-portfolio"><div className="founder-panel-head"><div><span className="eyebrow">YOUR BUSINESS PORTFOLIO</span><h2>Business portfolio</h2></div><button className="text-btn" onClick={()=>setActive('Business HQ')}>View all <ArrowUp size={13}/></button></div>
-              <button className="portfolio-row" onClick={()=>setActive('Business HQ')}><span className="portfolio-logo nx-logo">N</span><span className="portfolio-copy"><b>NEXORA</b><small>AI, software & automation</small></span><span className="portfolio-open">Open <ChevronRight size={14}/></span></button>
-              <button className="portfolio-row" onClick={()=>setActive('Business HQ')}><span className="portfolio-logo li-logo">L</span><span className="portfolio-copy"><b>LISSAFI</b><small>Payments & business intelligence</small></span><span className="portfolio-open">Open <ChevronRight size={14}/></span></button>
+              <button className="portfolio-row" onClick={()=>setActive('Business HQ')}><span className="portfolio-logo nx-logo"><img src="/brand/nexora-mark.svg" alt="Nexora" /></span><span className="portfolio-copy"><b>NEXORA</b><small>AI, software & automation</small></span><span className="portfolio-open">Open <ChevronRight size={14}/></span></button>
+              <button className="portfolio-row" onClick={()=>setActive('Business HQ')}><span className="portfolio-logo li-logo"><img src="/brand/lissafi-mark.svg" alt="Lissafi" /></span><span className="portfolio-copy"><b>LISSAFI</b><small>Payments & business intelligence</small></span><span className="portfolio-open">Open <ChevronRight size={14}/></span></button>
               <button className="portfolio-row" onClick={()=>setActive('Business HQ')}><span className="portfolio-logo au-logo"><BookOpen size={22}/></span><span className="portfolio-copy"><b>AUTHOR & PUBLISHING</b><small>Books, editorial & KDP</small></span><span className="portfolio-open">Open <ChevronRight size={14}/></span></button>
             </div>
             <div className="panel founder-priorities"><div className="founder-panel-head"><div><span className="eyebrow">FOUNDER FOCUS</span><h2>Today's priorities</h2></div><CalendarCheck size={19}/></div>
