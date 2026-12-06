@@ -26,7 +26,7 @@ An isolated cloud terminal/workspace, dependency installation, tests and build e
 
 
 ## Ephemeral cloud command runner (new milestone)
-- Forge can dispatch a manually approved command to this repository's `.github/workflows/forge-workspace.yml` workflow.
+- Forge can dispatch a manually approved command to this repository's `.github/workflows/forge-workspace.yml` workflow. The workflow entrypoint is also installed on the default `main` branch because GitHub requires `workflow_dispatch` workflows to exist there; the requested job checks out the selected ref.
 - GitHub provisions a disposable Ubuntu runner, checks out the selected ref, executes the command and destroys the runner when the job ends.
 - The workflow has a 10-minute timeout and `contents: read` only. Checkout does not persist credentials. No Worker secrets, deployment credentials or write token are passed to the command.
 - Commands can still access the public internet and run arbitrary code from the repository. Review the command and repository scripts before approving. Do not run untrusted code. This is a bounded one-shot runner, not an interactive persistent shell.
