@@ -4,8 +4,8 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
-APP_NAME = "NEXORA FORGE"
-ALLOWED_ORIGIN = "*"
+APP_NAME = "NEXORA ONE API"
+ALLOWED_ORIGIN = "https://YOUR-NEXORA-ONE-DOMAIN"
 
 [[d1_databases]]
 binding = "DB"
