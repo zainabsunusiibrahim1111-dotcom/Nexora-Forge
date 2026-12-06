@@ -8,24 +8,27 @@ on:
         required: true
         type: string
       command:
-        description: Command to execute in the disposable runner
+        description: Approved command preset
         required: true
-        type: string
+        type: choice
+        options:
+          - build
+          - test
+          - lint
+          - audit
+          - worker-check
       run_label:
         description: Unique run correlation label
         required: true
         type: string
-
 permissions:
   contents: read
-
 concurrency:
   group: forge-workspace-${{ inputs.run_label }}
   cancel-in-progress: false
-
 jobs:
   workspace:
-    name: Execute approved command
+    name: Execute approved command preset
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,17 +38,37 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Set up Node.js
+        if: inputs.command != 'worker-check'
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run approved command
-        env:
-          FORGE_COMMAND: ${{ inputs.command }}
-        shell: bash
+          cache: npm
+      - name: Install dependencies
+        if: inputs.command != 'worker-check'
+        run: npm ci
+      - name: Build
+        if: inputs.command == 'build'
+        run: npm run build
+      - name: Test
+        if: inputs.command == 'test'
+        run: npm test --if-present
+      - name: Lint
+        if: inputs.command == 'lint'
+        run: npm run lint --if-present
+      - name: Dependency audit
+        if: inputs.command == 'audit'
+        run: npm audit --omit=dev
+      - name: Worker syntax check
+        if: inputs.command == 'worker-check'
+        run: node --check worker/index.js
+      - name: Record run details
+        if: always()
         run: |
-          set +e
-          printf '### Forge workspace command\n\n`%s`\n\n' "$FORGE_COMMAND" >> "$GITHUB_STEP_SUMMARY"
-          bash -lc "$FORGE_COMMAND"
-          result=$?
-          printf '\n**Exit code:** %s\n' "$result" >> "$GITHUB_STEP_SUMMARY"
-          exit "$result"
+          {
+            echo '## Forge workspace result'
+            echo '- Preset: ${{ inputs.command }}'
+            echo '- Ref: ${{ inputs.ref }}'
+            echo "- Commit: $GITHUB_SHA"
+            echo '- Runner: temporary GitHub-hosted Linux runner'
+            echo '- No deployment secrets are provided to this job.'
+          } >> "$GITHUB_STEP_SUMMARY"
