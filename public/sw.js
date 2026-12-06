@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexora-one-shell-v1';
+const CACHE_NAME = 'nexora-one-shell-v2';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/nexora-mark.svg'];
 
 self.addEventListener('install', event => {
