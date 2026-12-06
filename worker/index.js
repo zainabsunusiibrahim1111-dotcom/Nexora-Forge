@@ -140,6 +140,67 @@ export default {
         if(!r.ok) return response({error:data.message||"GitHub request failed"},request,env,r.status);
         return response({repositories:data.map(x=>({id:x.id,name:x.full_name,private:x.private,default_branch:x.default_branch,html_url:x.html_url,updated_at:x.updated_at}))},request,env);
       }
+      const repoName=url.searchParams.get("repo")||"";
+      const validRepo=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repoName);
+      const githubHeaders={Authorization:`Bearer ${env.GITHUB_TOKEN||""}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Nexora-Forge"};
+      async function gh(path, method="GET", body) {
+        if(!env.GITHUB_TOKEN) throw new Error("Configure GITHUB_TOKEN as a Worker secret.");
+        const r=await fetch("https://api.github.com"+path,{method,headers:{...githubHeaders,...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+        const data=await r.json().catch(()=>({}));
+        if(!r.ok) throw new Error(data.message||`GitHub HTTP ${r.status}`);
+        return data;
+      }
+      if (url.pathname === "/api/github/branches" && request.method === "GET") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const data=await gh(`/repos/${repoName}/branches?per_page=100`);
+        return response({branches:data.map(x=>({name:x.name,protected:x.protected,sha:x.commit.sha}))},request,env);
+      }
+      if (url.pathname === "/api/github/tree" && request.method === "GET") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const branch=url.searchParams.get("branch")||"main";
+        const data=await gh(`/repos/${repoName}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+        return response({truncated:data.truncated,tree:(data.tree||[]).filter(x=>x.type==="blob").map(x=>({path:x.path,sha:x.sha,size:x.size}))},request,env);
+      }
+      if (url.pathname === "/api/github/file" && request.method === "GET") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const path=url.searchParams.get("path");
+        if(!path) return response({error:"Supply a file path."},request,env,400);
+        const ref=url.searchParams.get("ref")||"main";
+        const data=await gh(`/repos/${repoName}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ref)}`);
+        if(data.encoding!=="base64") return response({error:"Unsupported GitHub file encoding."},request,env,415);
+        const bytes=Uint8Array.from(atob(data.content.replace(/\\n/g,"")),c=>c.charCodeAt(0));
+        return response({path:data.path,sha:data.sha,content:new TextDecoder().decode(bytes)},request,env);
+      }
+      if (url.pathname === "/api/github/branches" && request.method === "POST") {
+        const body=await request.json();
+        if(body.approved!==true) return response({error:"Explicit approval is required to create a branch."},request,env,403);
+        if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(body.repo||"")||!body.name||!body.base) return response({error:"repo, name and base are required."},request,env,400);
+        const base=await gh(`/repos/${body.repo}/git/ref/heads/${encodeURIComponent(body.base)}`);
+        const created=await gh(`/repos/${body.repo}/git/refs`,"POST",{ref:`refs/heads/${body.name}`,sha:base.object.sha});
+        await audit(env,"github.branch.create",body.repo,"success",body.name);
+        return response({name:body.name,sha:created.object.sha},request,env,201);
+      }
+      if (url.pathname === "/api/github/file" && request.method === "PUT") {
+        const body=await request.json();
+        if(body.approved!==true) return response({error:"Explicit approval is required to write repository files."},request,env,403);
+        if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(body.repo||"")||!body.path||typeof body.content!=="string"||!body.branch||!body.message) return response({error:"repo, path, content, branch and message are required."},request,env,400);
+        const bytes=new TextEncoder().encode(body.content);
+        if(bytes.length>500000) return response({error:"Files over 500 KB are not supported by this endpoint."},request,env,413);
+        const encoded=btoa(Array.from(bytes,x=>String.fromCharCode(x)).join(""));
+        const payload={message:body.message,content:encoded,branch:body.branch};
+        if(body.sha) payload.sha=body.sha;
+        const data=await gh(`/repos/${body.repo}/contents/${body.path.split("/").map(encodeURIComponent).join("/")}`,"PUT",payload);
+        await audit(env,"github.file.write",body.repo,"success",body.path);
+        return response({path:data.content.path,sha:data.content.sha,commit:data.commit.sha},request,env,201);
+      }
+      if (url.pathname === "/api/github/pulls" && request.method === "POST") {
+        const body=await request.json();
+        if(body.approved!==true) return response({error:"Explicit approval is required to open a pull request."},request,env,403);
+        if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(body.repo||"")||!body.title||!body.head||!body.base) return response({error:"repo, title, head and base are required."},request,env,400);
+        const data=await gh(`/repos/${body.repo}/pulls`,"POST",{title:body.title,head:body.head,base:body.base,body:body.body||""});
+        await audit(env,"github.pull.create",body.repo,"success",String(data.number));
+        return response({number:data.number,url:data.html_url,state:data.state},request,env,201);
+      }
       if (url.pathname === "/api/audit" && request.method === "GET") {
         const rows=await env.DB.prepare("SELECT * FROM audit_events ORDER BY created_at DESC LIMIT 100").all();
         return response({events:rows.results||[]},request,env);
