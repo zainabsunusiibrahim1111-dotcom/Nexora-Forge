@@ -1,0 +1,357 @@
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json; charset=utf-8" }
+});
+const now = () => new Date().toISOString();
+const id = () => crypto.randomUUID();
+
+function cors(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = (env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim());
+  return {
+    "access-control-allow-origin": allowed.includes("*") || allowed.includes(origin) ? (allowed.includes("*") ? "*" : origin) : "null",
+    "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
+    "access-control-allow-headers": "Content-Type,Authorization",
+    "access-control-max-age": "86400",
+    "vary": "Origin"
+  };
+}
+function response(data, request, env, status=200) {
+  const headers = cors(request, env);
+  headers["content-type"] = "application/json; charset=utf-8";
+  return new Response(JSON.stringify(data), {status, headers});
+}
+function authorized(request, env) {
+  if (!env.FORGE_ACCESS_TOKEN) return false;
+  return request.headers.get("Authorization") === `Bearer ${env.FORGE_ACCESS_TOKEN}`;
+}
+async function audit(env, action, resource, outcome, detail="") {
+  if (!env.DB) return;
+  await env.DB.prepare("INSERT INTO audit_events (id,action,resource,outcome,detail,created_at) VALUES (?,?,?,?,?,?)")
+    .bind(id(), action, resource || null, outcome, String(detail).slice(0,500), now()).run();
+}
+async function providerChat(body, env) {
+  const messages = Array.isArray(body.messages) ? body.messages.slice(-30) : [];
+  if (!messages.length) throw new Error("Add at least one message.");
+  const requested = body.provider || "auto";
+  const providers = [];
+  if ((requested === "auto" || requested === "workers-ai") && env.AI) providers.push("workers-ai");
+  if ((requested === "auto" || requested === "openai") && env.OPENAI_API_KEY) providers.push("openai");
+  if ((requested === "auto" || requested === "anthropic") && env.ANTHROPIC_API_KEY) providers.push("anthropic");
+  if (requested !== "auto" && !providers.length) throw new Error(`The ${requested} provider is not configured on the server.`);
+  if (!providers.length) throw new Error("No provider is configured. Add a Workers AI binding or server-side provider secret.");
+  const errors = [];
+  for (const provider of providers) {
+    try {
+      if (provider === "workers-ai") {
+        const model = body.model || "@cf/meta/llama-3.1-8b-instruct";
+        const result = await env.AI.run(model, {messages});
+        return {provider, model, text: result.response || result.output_text || JSON.stringify(result)};
+      }
+      if (provider === "openai") {
+        const model = body.model || "gpt-4o-mini";
+        const r = await fetch("https://api.openai.com/v1/chat/completions", {
+          method:"POST", headers:{Authorization:`Bearer ${env.OPENAI_API_KEY}`,"content-type":"application/json"},
+          body:JSON.stringify({model,messages,temperature:0.2})
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error?.message || `OpenAI HTTP ${r.status}`);
+        return {provider,model,text:data.choices?.[0]?.message?.content || ""};
+      }
+      if (provider === "anthropic") {
+        const model = body.model || "claude-3-5-haiku-latest";
+        const system = messages.filter(m=>m.role==="system").map(m=>m.content).join("\n");
+        const turns = messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"assistant":"user",content:m.content}));
+        const r = await fetch("https://api.anthropic.com/v1/messages", {
+          method:"POST",headers:{"x-api-key":env.ANTHROPIC_API_KEY,"anthropic-version":"2023-06-01","content-type":"application/json"},
+          body:JSON.stringify({model,max_tokens:4096,system,messages:turns})
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error?.message || `Anthropic HTTP ${r.status}`);
+        return {provider,model,text:(data.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n")};
+      }
+    } catch (error) { errors.push(`${provider}: ${error.message}`); }
+  }
+  throw new Error(`All configured providers failed. ${errors.join(" | ")}`);
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") return new Response(null,{status:204,headers:cors(request,env)});
+    const url = new URL(request.url);
+    if (url.pathname === "/api/health") return response({ok:true,app:"NEXORA FORGE API",time:now(),database:!!env.DB,workersAI:!!env.AI},request,env);
+    if (!url.pathname.startsWith("/api/")) return response({error:"Not found"},request,env,404);
+    if (!authorized(request,env)) return response({error:"Unauthorized. Configure FORGE_ACCESS_TOKEN and send it as a bearer token."},request,env,401);
+    try {
+      if (url.pathname === "/api/providers" && request.method === "GET") {
+        return response({providers:[
+          {id:"workers-ai",configured:!!env.AI,freeTierCandidate:true},
+          {id:"openai",configured:!!env.OPENAI_API_KEY,freeTierCandidate:false},
+          {id:"anthropic",configured:!!env.ANTHROPIC_API_KEY,freeTierCandidate:false}
+        ]},request,env);
+      }
+      if (url.pathname === "/api/chat" && request.method === "POST") {
+        const body=await request.json();
+        const result=await providerChat(body,env);
+        await audit(env,"model.chat",result.provider,"success",result.model);
+        return response(result,request,env);
+      }
+      if (url.pathname === "/api/tasks" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,title,mode,status,provider,model,result_text,error_text,created_at,updated_at FROM tasks ORDER BY updated_at DESC LIMIT 100").all();
+        return response({tasks:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/tasks" && request.method === "POST") {
+        const body=await request.json();
+        if (!body.title || !String(body.title).trim()) return response({error:"Task title is required."},request,env,400);
+        const taskId=id(), timestamp=now();
+        await env.DB.prepare("INSERT INTO tasks (id,title,mode,status,messages_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
+          .bind(taskId,String(body.title).slice(0,300),body.mode||"build","queued",JSON.stringify(body.messages||[]),timestamp,timestamp).run();
+        await audit(env,"task.create",taskId,"success",body.mode||"build");
+        return response({id:taskId,status:"queued",created_at:timestamp},request,env,201);
+      }
+      const taskMatch=url.pathname.match(/^\/api\/tasks\/([\w-]+)$/);
+      if (taskMatch && request.method === "GET") {
+        const task=await env.DB.prepare("SELECT * FROM tasks WHERE id=?").bind(taskMatch[1]).first();
+        return task?response(task,request,env):response({error:"Task not found"},request,env,404);
+      }
+      if (taskMatch && request.method === "DELETE") {
+        await env.DB.prepare("DELETE FROM tasks WHERE id=?").bind(taskMatch[1]).run();
+        await audit(env,"task.delete",taskMatch[1],"success");
+        return response({deleted:true},request,env);
+      }
+      if (url.pathname === "/api/mcp/servers" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,name,endpoint,transport,enabled,allowed_tools_json,created_at,updated_at FROM mcp_servers ORDER BY created_at DESC").all();
+        return response({servers:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/mcp/servers" && request.method === "POST") {
+        const body=await request.json();
+        if (!body.name || !/^https:\/\//i.test(body.endpoint||"")) return response({error:"A name and HTTPS endpoint are required."},request,env,400);
+        const sid=id(), timestamp=now();
+        await env.DB.prepare("INSERT INTO mcp_servers (id,name,endpoint,transport,enabled,allowed_tools_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(sid,String(body.name).slice(0,80),body.endpoint,body.transport||"streamable-http",0,JSON.stringify(body.allowedTools||[]),timestamp,timestamp).run();
+        await audit(env,"mcp.register",sid,"pending-approval",body.name);
+        return response({id:sid,enabled:false,message:"Registered disabled. Review permissions before enabling tool execution."},request,env,201);
+      }
+      if (url.pathname === "/api/github/repos" && request.method === "GET") {
+        if (!env.GITHUB_TOKEN) return response({error:"Configure GITHUB_TOKEN as a Worker secret."},request,env,424);
+        const r=await fetch("https://api.github.com/user/repos?sort=updated&per_page=50",{
+          headers:{Authorization:`Bearer ${env.GITHUB_TOKEN}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Nexora-Forge"}
+        });
+        const data=await r.json();
+        if(!r.ok) return response({error:data.message||"GitHub request failed"},request,env,r.status);
+        return response({repositories:data.map(x=>({id:x.id,name:x.full_name,private:x.private,default_branch:x.default_branch,html_url:x.html_url,updated_at:x.updated_at}))},request,env);
+      }
+      const repoName=url.searchParams.get("repo")||"";
+      const validRepo=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repoName);
+      const githubHeaders={Authorization:`Bearer ${env.GITHUB_TOKEN||""}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Nexora-Forge"};
+      async function gh(path, method="GET", body) {
+        if(!env.GITHUB_TOKEN) throw new Error("Configure GITHUB_TOKEN as a Worker secret.");
+        const r=await fetch("https://api.github.com"+path,{method,headers:{...githubHeaders,...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+        const data=await r.json().catch(()=>({}));
+        if(!r.ok) throw new Error(data.message||`GitHub HTTP ${r.status}`);
+        return data;
+      }
+      if (url.pathname === "/api/github/branches" && request.method === "GET") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const data=await gh(`/repos/${repoName}/branches?per_page=100`);
+        return response({branches:data.map(x=>({name:x.name,protected:x.protected,sha:x.commit.sha}))},request,env);
+      }
+      if (url.pathname === "/api/github/tree" && request.method === "GET") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const branch=url.searchParams.get("branch")||"main";
+        const data=await gh(`/repos/${repoName}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+        return response({truncated:data.truncated,tree:(data.tree||[]).filter(x=>x.type==="blob").map(x=>({path:x.path,sha:x.sha,size:x.size}))},request,env);
+      }
+      if (url.pathname === "/api/github/file" && request.method === "GET") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const path=url.searchParams.get("path");
+        if(!path) return response({error:"Supply a file path."},request,env,400);
+        const ref=url.searchParams.get("ref")||"main";
+        const data=await gh(`/repos/${repoName}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ref)}`);
+        if(data.encoding!=="base64") return response({error:"Unsupported GitHub file encoding."},request,env,415);
+        const bytes=Uint8Array.from(atob(data.content.replace(/\\n/g,"")),c=>c.charCodeAt(0));
+        return response({path:data.path,sha:data.sha,content:new TextDecoder().decode(bytes)},request,env);
+      }
+      if (url.pathname === "/api/github/branches" && request.method === "POST") {
+        const body=await request.json();
+        if(body.approved!==true) return response({error:"Explicit approval is required to create a branch."},request,env,403);
+        if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(body.repo||"")||!body.name||!body.base) return response({error:"repo, name and base are required."},request,env,400);
+        const base=await gh(`/repos/${body.repo}/git/ref/heads/${encodeURIComponent(body.base)}`);
+        const created=await gh(`/repos/${body.repo}/git/refs`,"POST",{ref:`refs/heads/${body.name}`,sha:base.object.sha});
+        await audit(env,"github.branch.create",body.repo,"success",body.name);
+        return response({name:body.name,sha:created.object.sha},request,env,201);
+      }
+      if (url.pathname === "/api/github/file" && request.method === "PUT") {
+        const body=await request.json();
+        if(body.approved!==true) return response({error:"Explicit approval is required to write repository files."},request,env,403);
+        if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(body.repo||"")||!body.path||typeof body.content!=="string"||!body.branch||!body.message) return response({error:"repo, path, content, branch and message are required."},request,env,400);
+        const bytes=new TextEncoder().encode(body.content);
+        if(bytes.length>500000) return response({error:"Files over 500 KB are not supported by this endpoint."},request,env,413);
+        const encoded=btoa(Array.from(bytes,x=>String.fromCharCode(x)).join(""));
+        const payload={message:body.message,content:encoded,branch:body.branch};
+        if(body.sha) payload.sha=body.sha;
+        const data=await gh(`/repos/${body.repo}/contents/${body.path.split("/").map(encodeURIComponent).join("/")}`,"PUT",payload);
+        await audit(env,"github.file.write",body.repo,"success",body.path);
+        return response({path:data.content.path,sha:data.content.sha,commit:data.commit.sha},request,env,201);
+      }
+      if (url.pathname === "/api/github/pulls" && request.method === "POST") {
+        const body=await request.json();
+        if(body.approved!==true) return response({error:"Explicit approval is required to open a pull request."},request,env,403);
+        if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(body.repo||"")||!body.title||!body.head||!body.base) return response({error:"repo, title, head and base are required."},request,env,400);
+        const data=await gh(`/repos/${body.repo}/pulls`,"POST",{title:body.title,head:body.head,base:body.base,body:body.body||""});
+        await audit(env,"github.pull.create",body.repo,"success",String(data.number));
+        return response({number:data.number,url:data.html_url,state:data.state},request,env,201);
+      }
+
+      if (url.pathname === "/api/learning/sources" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,platform,source_url,title,source_type,notes,status,created_at FROM learning_sources ORDER BY created_at DESC LIMIT 100").all();
+        return response({sources:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/learning/sources" && request.method === "POST") {
+        const body=await request.json();
+        const platform=String(body.platform||"").toLowerCase();
+        const sourceUrl=String(body.url||"").trim();
+        if(!["youtube","instagram","upload","manual"].includes(platform)) return response({error:"Platform must be youtube, instagram, upload or manual."},request,env,400);
+        if(sourceUrl && !/^https:\/\//i.test(sourceUrl)) return response({error:"Source URL must use HTTPS."},request,env,400);
+        if(platform==="youtube" && sourceUrl && !/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(new URL(sourceUrl).hostname)) return response({error:"Use a YouTube URL."},request,env,400);
+        if(platform==="instagram" && sourceUrl && !/(^|\.)instagram\.com$/.test(new URL(sourceUrl).hostname)) return response({error:"Use an Instagram URL."},request,env,400);
+        let title=String(body.title||"").slice(0,250);
+        if(platform==="youtube" && sourceUrl && !title) {
+          try { const o=await fetch("https://www.youtube.com/oembed?format=json&url="+encodeURIComponent(sourceUrl)); if(o.ok){const meta=await o.json();title=String(meta.title||"").slice(0,250);} } catch {}
+        }
+        const sid=id(), timestamp=now();
+        await env.DB.prepare("INSERT INTO learning_sources (id,platform,source_url,title,source_type,notes,transcript,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+          .bind(sid,platform,sourceUrl||null,title||"Untitled learning source",body.sourceType||"video",String(body.notes||"").slice(0,12000),String(body.transcript||"").slice(0,60000),"imported",timestamp).run();
+        await audit(env,"learning.source.add",sid,"success",platform);
+        return response({id:sid,platform,title:title||"Untitled learning source",status:"imported"},request,env,201);
+      }
+      if (url.pathname === "/api/skills" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,name,summary,category,source_ids_json,version,status,created_at,updated_at FROM skills ORDER BY updated_at DESC LIMIT 100").all();
+        return response({skills:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/skills/generate" && request.method === "POST") {
+        const body=await request.json();
+        const sourceIds=Array.isArray(body.sourceIds)?body.sourceIds.slice(0,10):[];
+        const sourceParts=[];
+        for(const sid of sourceIds){
+          const row=await env.DB.prepare("SELECT id,platform,source_url,title,source_type,notes,transcript FROM learning_sources WHERE id=?").bind(sid).first();
+          if(row) sourceParts.push(row);
+        }
+        const supplied=String(body.material||"").slice(0,60000);
+        if(!sourceParts.length&&!supplied) return response({error:"Add a learning source with a transcript, notes or visual observations first."},request,env,400);
+        const context=[...sourceParts.map(x=>`SOURCE: ${x.platform} | ${x.title} | ${x.source_url||"no URL"}\nTRANSCRIPT: ${x.transcript}\nOBSERVATIONS: ${x.notes}`),supplied].join("\n\n").slice(0,65000);
+        const prompt=`Turn the supplied learning material into a reusable, safe, practical NEXORA FORGE skill. Do not copy a creator's exact wording or claim to have seen inaccessible media. Extract transferable techniques only. Return Markdown with: # Skill name; one-sentence purpose; When to use; Required inputs; Step-by-step procedure; Quality checklist; Common failure modes; Example prompt; Limits and attribution. Make instructions actionable and testable. Clearly label uncertain inferences.\n\nMATERIAL:\n${context}`;
+        const generated=await providerChat({provider:"auto",messages:[{role:"system",content:"You are a meticulous learning engineer who turns source material into reusable task skills. Never invent unseen video or image details."},{role:"user",content:prompt}]},env);
+        const raw=generated.text||"";
+        const heading=raw.match(/^#\s+(.+)$/m);
+        const name=String(body.name||heading?.[1]||"New Forge Skill").slice(0,120);
+        const summary=raw.replace(/^#.*$/m,"").trim().slice(0,500)||"Skill generated from learning material.";
+        const skillId=id(),timestamp=now();
+        await env.DB.prepare("INSERT INTO skills (id,name,summary,category,instructions_md,source_ids_json,version,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+          .bind(skillId,name,summary,String(body.category||"general").slice(0,80),raw,JSON.stringify(sourceIds),1,"draft",timestamp,timestamp).run();
+        await audit(env,"skill.generate",skillId,"success",generated.provider);
+        return response({id:skillId,name,summary,instructions:raw,provider:generated.provider,status:"draft"},request,env,201);
+      }
+      const skillMatch=url.pathname.match(/^\/api\/skills\/([\w-]+)$/);
+      if(skillMatch&&request.method==="GET"){
+        const skill=await env.DB.prepare("SELECT * FROM skills WHERE id=?").bind(skillMatch[1]).first();
+        return skill?response(skill,request,env):response({error:"Skill not found"},request,env,404);
+      }
+      if(skillMatch&&request.method==="PATCH"){
+        const body=await request.json();
+        const status=body.status==="active"?"active":"draft";
+        await env.DB.prepare("UPDATE skills SET status=?,updated_at=? WHERE id=?").bind(status,now(),skillMatch[1]).run();
+        await audit(env,"skill.status",skillMatch[1],"success",status);
+        return response({id:skillMatch[1],status},request,env);
+      }
+      if (url.pathname === "/api/brain/runs" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,title,project,autonomy,budget,deadline,status,created_at,updated_at FROM brain_runs ORDER BY updated_at DESC LIMIT 50").all();
+        return response({runs:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/brain/runs" && request.method === "POST") {
+        const body=await request.json();
+        const brief=String(body.brief||"").trim();
+        const tasks=Array.isArray(body.tasks)?body.tasks.slice(0,30):[];
+        if(!brief) return response({error:"A founder brief is required."},request,env,400);
+        if(!tasks.length) return response({error:"Add at least one task to create a durable plan."},request,env,400);
+        const runId=id(), timestamp=now();
+        const title=String(body.title||brief.split(/\\s+/).slice(0,10).join(" ")).slice(0,180);
+        await env.DB.prepare("INSERT INTO brain_runs (id,title,project,autonomy,budget,deadline,brief,plan_text,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(runId,title,String(body.project||"Personal").slice(0,80),String(body.autonomy||"Collaborate"),String(body.budget||"₦0 · free-first"),String(body.deadline||"").slice(0,120)||null,brief.slice(0,12000),String(body.planText||"").slice(0,50000),"awaiting_approval",timestamp,timestamp).run();
+        const taskIds=tasks.map(()=>id());
+        for(let i=0;i<tasks.length;i++){
+          const t=tasks[i]||{};
+          const deps=Array.isArray(t.dependsOn)?t.dependsOn.filter(n=>Number.isInteger(n)&&n>=0&&n<i).map(n=>taskIds[n]):[];
+          await env.DB.prepare("INSERT INTO brain_tasks (id,run_id,title,description,specialist,status,position,depends_on_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+            .bind(taskIds[i],runId,String(t.title||("Task "+(i+1))).slice(0,240),String(t.description||"").slice(0,5000),String(t.specialist||"Operations Manager").slice(0,100),"awaiting_approval",i,JSON.stringify(deps),timestamp,timestamp).run();
+        }
+        await env.DB.prepare("INSERT INTO brain_events (id,run_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)")
+          .bind(id(),runId,"run.created",JSON.stringify({taskCount:tasks.length,status:"awaiting_approval"}),timestamp).run();
+        await audit(env,"brain.run.create",runId,"success",String(tasks.length)+" tasks");
+        return response({id:runId,status:"awaiting_approval",taskCount:tasks.length},request,env,201);
+      }
+      const brainRunMatch=url.pathname.match(/^\\/api\\/brain\\/runs\\/([\\w-]+)$/);
+      if(brainRunMatch&&request.method==="GET"){
+        const run=await env.DB.prepare("SELECT * FROM brain_runs WHERE id=?").bind(brainRunMatch[1]).first();
+        if(!run) return response({error:"Brain run not found"},request,env,404);
+        const tasks=await env.DB.prepare("SELECT * FROM brain_tasks WHERE run_id=? ORDER BY position ASC").bind(run.id).all();
+        const events=await env.DB.prepare("SELECT * FROM brain_events WHERE run_id=? ORDER BY created_at ASC LIMIT 200").bind(run.id).all();
+        return response({run,tasks:tasks.results||[],events:events.results||[]},request,env);
+      }
+      const brainApproveMatch=url.pathname.match(/^\\/api\\/brain\\/runs\\/([\\w-]+)\\/approve$/);
+      if(brainApproveMatch&&request.method==="POST"){
+        const body=await request.json();
+        if(body.approved!==true) return response({error:"Explicit approval is required to activate this task plan."},request,env,403);
+        const run=await env.DB.prepare("SELECT id,status FROM brain_runs WHERE id=?").bind(brainApproveMatch[1]).first();
+        if(!run) return response({error:"Brain run not found"},request,env,404);
+        if(run.status!=="awaiting_approval") return response({error:"This run is not awaiting approval."},request,env,409);
+        const timestamp=now();
+        await env.DB.prepare("UPDATE brain_runs SET status='ready',approved_at=?,updated_at=? WHERE id=?").bind(timestamp,timestamp,run.id).run();
+        await env.DB.prepare("UPDATE brain_tasks SET status=CASE WHEN depends_on_json='[]' THEN 'ready' ELSE 'blocked' END,updated_at=? WHERE run_id=?").bind(timestamp,run.id).run();
+        await env.DB.prepare("INSERT INTO brain_events (id,run_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)")
+          .bind(id(),run.id,"run.approved",JSON.stringify({approved:true}),timestamp).run();
+        await audit(env,"brain.run.approve",run.id,"success","Founder approved task plan");
+        return response({id:run.id,status:"ready",message:"Plan approved. Tasks are queued for controlled execution; no task has run yet."},request,env);
+      }
+      const brainTaskMatch=url.pathname.match(/^\\/api\\/brain\\/tasks\\/([\\w-]+)$/);
+      if(brainTaskMatch&&request.method==="PATCH"){
+        const body=await request.json();
+        const allowed=["ready","in_progress","completed","blocked","failed","cancelled"];
+        if(!allowed.includes(body.status)) return response({error:"Unsupported task status."},request,env,400);
+        const task=await env.DB.prepare("SELECT t.*,r.status AS run_status FROM brain_tasks t JOIN brain_runs r ON r.id=t.run_id WHERE t.id=?").bind(brainTaskMatch[1]).first();
+        if(!task) return response({error:"Brain task not found"},request,env,404);
+        if(task.run_status==="awaiting_approval") return response({error:"Approve the parent plan before changing task state."},request,env,403);
+        if(body.status==="in_progress"&&task.status!=="ready"&&task.status!=="blocked") return response({error:"Only ready or blocked tasks can be started."},request,env,409);
+        if(body.status==="in_progress"){
+          const deps=JSON.parse(task.depends_on_json||"[]");
+          if(deps.length){
+            const marks=deps.map(()=>"?").join(",");
+            const rows=await env.DB.prepare("SELECT id,status FROM brain_tasks WHERE id IN ("+marks+")").bind(...deps).all();
+            if((rows.results||[]).some(x=>x.status!=="completed")) return response({error:"Complete all dependencies before starting this task."},request,env,409);
+          }
+        }
+        if(body.status==="completed"&&task.status!=="in_progress") return response({error:"A task must be in progress before it can be completed."},request,env,409);
+        const timestamp=now();
+        await env.DB.prepare("UPDATE brain_tasks SET status=?,result_text=?,error_text=?,checkpoint_json=?,updated_at=? WHERE id=?")
+          .bind(body.status,body.resultText==null?task.result_text:String(body.resultText).slice(0,20000),body.errorText==null?task.error_text:String(body.errorText).slice(0,5000),JSON.stringify(body.checkpoint||JSON.parse(task.checkpoint_json||"{}")).slice(0,12000),timestamp,task.id).run();
+        await env.DB.prepare("INSERT INTO brain_events (id,run_id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?,?)")
+          .bind(id(),task.run_id,task.id,"task."+body.status,JSON.stringify({status:body.status}),timestamp).run();
+        if(body.status==="completed"){
+          const remaining=await env.DB.prepare("SELECT COUNT(*) AS count FROM brain_tasks WHERE run_id=? AND status!='completed' AND status!='cancelled'").bind(task.run_id).first();
+          if(remaining?.count===0) await env.DB.prepare("UPDATE brain_runs SET status='completed',updated_at=? WHERE id=?").bind(timestamp,task.run_id).run();
+          else await env.DB.prepare("UPDATE brain_tasks SET status='ready',updated_at=? WHERE run_id=? AND status='blocked' AND depends_on_json LIKE ?").bind(timestamp,task.run_id,"%"+task.id+"%").run();
+        }
+        await env.DB.prepare("UPDATE brain_runs SET updated_at=? WHERE id=?").bind(timestamp,task.run_id).run();
+        await audit(env,"brain.task."+body.status,task.id,"success",task.title);
+        return response({id:task.id,status:body.status,updated_at:timestamp},request,env);
+      }
+      if (url.pathname === "/api/audit" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT * FROM audit_events ORDER BY created_at DESC LIMIT 100").all();
+        return response({events:rows.results||[]},request,env);
+      }
+      return response({error:"Endpoint not found"},request,env,404);
+    } catch(error) {
+      await audit(env,"api.error",url.pathname,"error",error.message);
+      return response({error:error.message||"Internal error"},request,env,500);
+    }
+  }
+};
