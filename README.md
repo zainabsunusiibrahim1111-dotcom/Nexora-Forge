@@ -8,7 +8,7 @@ NEXORA FORGE is a cloud-first, free-first AI workspace combining software engine
 - Cloudflare Worker API with Workers AI, OpenAI and Anthropic model adapters.
 - GitHub repository, branch, file and pull request foundation with approval gates.
 - Visual Learning & Skill Studio for user-provided transcripts and notes.
-- Professional Copywriting Studio with separate brand voice briefs, platform formats, copy generation and draft review.\n- Amazon KDP Publishing Desk with book preflight intake, author-confirmed checklist, AI-assisted review and official policy links.\n- Writer Studio with manuscript editor, local autosave, typewriter focus mode, counts, AI suggestions and TXT/Markdown export.
+- Professional Copywriting Studio with separate brand voice briefs, platform formats, copy generation and draft review.\n- Amazon KDP Publishing Desk with book preflight intake, author-confirmed checklist, AI-assisted review and official policy links.\n- Social & Communications Command with AI-assisted content drafts, reply suggestions, receptionist call-flow scripts and a local lead register.\n- Writer Studio with manuscript editor, local autosave, typewriter focus mode, counts, AI suggestions and TXT/Markdown export.
 - Personal Manager with editable personal profile, separate business workspaces, manual daily task planner and AI-generated daily brief from user-provided context.
 - Publishing House editorial intake and professional editorial assessment workflow.
 - Cover Studio design brief and art-direction workflow.
