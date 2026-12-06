@@ -203,7 +203,7 @@ export default function App() {
   }
 
   return <div className="shell">
-    {sidebar && <aside className="sidebar">
+    {sidebar && <><button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setSidebar(false)}/><aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Command size={18}/></div><div><b>NEXORA</b><span>ONE</span></div><button className="icon-btn collapse" onClick={()=>setSidebar(false)} aria-label="Collapse sidebar"><PanelLeftClose size={16}/></button></div>
       <div className="workspace-switch"><div className="workspace-avatar">N</div><div><b>Personal workspace</b><small>Free-first environment</small></div><ChevronDown size={15}/></div>
       <div className="nav-label">NEXORA ONE</div>
@@ -211,9 +211,9 @@ export default function App() {
       <div className="nav-label second">YOUR PROJECTS</div>
       <button className="nav-item selected-project"><Code2 size={17}/><span>{project}</span><span className="live-dot"/></button>
       <div className="sidebar-bottom"><div className="plan-card"><div className="plan-head"><Sparkles size={15}/><b>Free-first setup</b></div><p>Usage-aware models and cloud resources. No surprise spending.</p><div className="plan-meter"><i/></div><small>Spending limit: $0</small></div><div className="profile"><div className="profile-avatar">ZS</div><div><b>Zainab Sunusi</b><small>Founder workspace</small></div><MoreHorizontal size={17}/></div></div>
-    </aside>}
+    </aside></>}
     <main className="main">
-      <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA ONE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> {apiStatus}</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
+      <header className="topbar"><button className="mobile-menu-btn icon-btn" onClick={()=>setSidebar(!sidebar)} aria-label="Toggle navigation"><PanelLeftClose size={17}/></button>{!sidebar&&<button className="desktop-menu-btn icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA ONE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> {apiStatus}</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
       <div className="content">
         {active==='Home' ? <>
           <section className="founder-hero">
