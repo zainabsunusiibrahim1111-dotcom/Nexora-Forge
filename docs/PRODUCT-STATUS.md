@@ -5,7 +5,7 @@
 - Publishing House & Editorial Department: developmental editing, line editing, copyediting, proofreading, continuity and production QA (docs/PUBLISHING-EDITORIAL-HOUSE.md).
 - Book Cover & Publishing Art Studio: art direction, original artwork, typography/layout, full-wrap cover production and print QA (docs/BOOK-COVER-STUDIO.md).
 - Professional Marketing Department and Financial Strategy Department.
-- Forge Brain: initial orchestration workspace with founder brief intake, autonomy/budget/deadline controls, heuristic specialist matching, model-generated project plan, review report and browser-local session history. It does not yet execute delegated agents or tools.
+- Forge Brain: founder brief intake, autonomy/budget/deadline controls, specialist matching, model-generated plan, and a durable Cloudflare D1 task graph with server-side run records, task dependencies, approval state, event history and checkpoint fields. Plan approval activates the task queue but does not execute tools.
 - Creative Studio and AI Advertising & Video Production Engine: image/video generation, UGC character continuity, scripts, storyboards, timeline editing, rendering and QA.
 - Writer Studio: author/editor workflow, typewriter editing, manuscript structure, style/canon memory and publishing exports.
 - Voice & Audiobook Studio: natural TTS, fictional voices, narration, chapter production and audiobook mastering.
@@ -23,7 +23,7 @@
 - Premium dark workspace shell and responsive navigation.
 - Ask / Build / Debug / Autonomous task modes (UI).
 - Cloudflare Worker API with Workers AI/OpenAI/Anthropic adapters.
-- D1 persistence for tasks, MCP registry, audit events, learning sources and reusable skills.
+- D1 persistence for tasks, MCP registry, audit events, learning sources, reusable skills and Forge Brain runs/task graphs/events.
 - GitHub repository listing, branches, recursive file tree, file reads/writes and pull requests.
 - Visual Learning & Skill Studio with user-provided transcripts/notes, skill generation and activation.
 - Copywriting Studio implemented interface: brand/voice brief, format and audience controls, factual-proof guardrails, AI draft generation and copy-to-clipboard.
@@ -44,7 +44,7 @@
 - Website: domain verification, crawler, GitHub site manager, Cloudflare OAuth/API, WordPress and CMS connectors, preview/publish/rollback.
 - Creative Studio runtime: image/video providers, asset library, R2 pipeline, GPU workers, generation queue, timeline editor and FFmpeg rendering.
 - Marketing execution and finance analysis runtimes.
-- Persistent Manager Brain runtime, independent specialist agents, durable task/dependency graphs, isolated execution, tool adapters, event streaming, checkpoint recovery and server-side approval workflow.
+- Persistent specialist execution runtime, independent specialist model calls, queue/consumer processing, isolated execution, tool adapters, live event streaming and automatic checkpoint recovery. Durable run/task records and explicit server-side plan approval are now implemented.
 - Full YouTube OAuth/caption retrieval and video/frame analysis; Meta OAuth and authorised Instagram media import.
 - Isolated terminal/container execution, package installs, tests, browser preview and autonomous repo edits.
 - Full MCP protocol discovery and tool execution.
