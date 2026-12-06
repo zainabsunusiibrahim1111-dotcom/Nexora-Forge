@@ -78,7 +78,19 @@ export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers:cors(request,env)});
     const url = new URL(request.url);
-    if (url.pathname === "/api/health") return response({ok:true,app:"NEXORA FORGE API",time:now(),database:!!env.DB,workersAI:!!env.AI},request,env);
+    if (url.pathname === "/api/health") return response({ok:true,app:"NEXORA ONE API",time:now(),database:!!env.DB},request,env);
+    if (url.pathname === "/api/status" && request.method === "GET") {
+      if (!authorized(request,env)) return response({error:"Unauthorized. Paste the FORGE_ACCESS_TOKEN from your Worker secrets."},request,env,401);
+      return response({
+        ok:true,
+        database:!!env.DB,
+        workersAI:!!env.AI,
+        openai:!!env.OPENAI_API_KEY,
+        anthropic:!!env.ANTHROPIC_API_KEY,
+        github:!!env.GITHUB_TOKEN,
+        brainQueue:!!env.BRAIN_QUEUE
+      },request,env);
+    }
     if (!url.pathname.startsWith("/api/")) return response({error:"Not found"},request,env,404);
     if (!authorized(request,env)) return response({error:"Unauthorized. Configure FORGE_ACCESS_TOKEN and send it as a bearer token."},request,env,401);
     try {
