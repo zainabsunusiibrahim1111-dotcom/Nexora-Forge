@@ -23,3 +23,14 @@
 
 ## Still required for a production coding agent
 An isolated cloud terminal/workspace, dependency installation, tests and build execution, live logs, browser preview, multi-step tool-calling loop, richer diff/patch review, durable proposal history, checkpoint rollback, MCP protocol execution and full security testing remain future milestones.
+
+
+## Ephemeral cloud command runner (new milestone)
+- Forge can dispatch a manually approved command to this repository's `.github/workflows/forge-workspace.yml` workflow.
+- GitHub provisions a disposable Ubuntu runner, checks out the selected ref, executes the command and destroys the runner when the job ends.
+- The workflow has a 10-minute timeout and `contents: read` only. Checkout does not persist credentials. No Worker secrets, deployment credentials or write token are passed to the command.
+- Commands can still access the public internet and run arbitrary code from the repository. Review the command and repository scripts before approving. Do not run untrusted code. This is a bounded one-shot runner, not an interactive persistent shell.
+- Forge displays run state and step conclusions; full command logs open in GitHub Actions.
+- The connected GitHub token needs **Actions: read and write**, **Contents: read**, and **Metadata: read** on this repository for workflow dispatch/status and checkout. Do not grant Actions write on unrelated repositories.
+- GitHub Actions free minutes/usage limits depend on repository visibility, account plan and current GitHub policy. No unlimited free compute is promised.
+- Only the connected Nexora-Forge repository is supported in this first release. Deployment and publishing are not part of this workflow.
