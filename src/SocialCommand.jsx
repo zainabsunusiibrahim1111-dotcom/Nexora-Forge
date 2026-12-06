@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Instagram, Music2, MessageCircle, Phone, CalendarDays, Send, Sparkles, ShieldCheck, Clock3, Plus, Copy, Users, Headphones } from 'lucide-react'
 
 const channels = [
@@ -8,6 +8,7 @@ const channels = [
   { id: 'Calls', icon: Phone, note: 'Business telephony provider required' },
 ]
 const stages = ['Draft', 'Needs review', 'Approved']
+const readLocal = (key) => { try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : [] } catch { return [] } }
 export default function SocialCommand({ forgeApi, onNotice }) {
   const [channel, setChannel] = useState('Instagram')
   const [tab, setTab] = useState('Overview')
@@ -17,7 +18,7 @@ export default function SocialCommand({ forgeApi, onNotice }) {
   const [brief, setBrief] = useState('')
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
-  const [items, setItems] = useState([])
+  const [items, setItems] = useState(() => readLocal('forge-social-drafts-v1'))
   const [replyContext, setReplyContext] = useState('')
   const [reply, setReply] = useState('')
   const [callScenario, setCallScenario] = useState('New customer enquiry')
@@ -25,9 +26,11 @@ export default function SocialCommand({ forgeApi, onNotice }) {
   const [consent, setConsent] = useState(false)
   const [contact, setContact] = useState('')
   const [contactNote, setContactNote] = useState('')
-  const [contacts, setContacts] = useState([])
+  const [contacts, setContacts] = useState(() => readLocal('forge-social-leads-v1'))
   const [selectedStage, setSelectedStage] = useState('Draft')
   const count = useMemo(() => items.length, [items])
+  useEffect(() => { try { localStorage.setItem('forge-social-drafts-v1', JSON.stringify(items)) } catch { onNotice('Draft storage is full or unavailable. Export or copy important work.') } }, [items])
+  useEffect(() => { try { localStorage.setItem('forge-social-leads-v1', JSON.stringify(contacts)) } catch { onNotice('Lead storage is full or unavailable. Export important records.') } }, [contacts])
   async function generateCopy() {
     if (!brief.trim()) { onNotice('Add a short content brief first.'); return }
     setBusy(true)
@@ -48,7 +51,7 @@ export default function SocialCommand({ forgeApi, onNotice }) {
     if (!draft.trim()) return
     setItems(prev => [{ id: Date.now(), channel, brand, format, text: draft, stage: selectedStage, created: new Date().toLocaleString() }, ...prev])
     setDraft('')
-    onNotice('Saved to this browser session. Connect a cloud database for shared persistence.')
+    onNotice('Saved on this device in this browser. Cloud sync is not connected.')
   }
   async function generateReply() {
     if (!replyContext.trim()) { onNotice('Paste the customer message or describe the conversation first.'); return }
@@ -82,7 +85,7 @@ export default function SocialCommand({ forgeApi, onNotice }) {
     <div className="kdp-tabs social-tabs">{['Overview','Content planner','Inbox assistant','AI receptionist','Leads'].map(x=><button key={x} className={tab===x?'active':''} onClick={()=>setTab(x)}>{x}</button>)}</div>
     {tab==='Overview'&&<div className="social-overview-grid">
       <div className="panel social-panel"><span className="eyebrow">YOUR CHANNELS</span><h2>One command centre</h2><p>Each platform is connected separately through its official API. Forge will show what permissions are available before enabling actions.</p>{channels.map(x=><div className="social-connection-row" key={x.id}><x.icon size={16}/><span><b>{x.id}</b><small>{x.note}</small></span><em>Not connected</em></div>)}</div>
-      <div className="panel social-panel"><span className="eyebrow">WORK QUEUE</span><h2>{count} saved drafts</h2><p>Drafts created here are stored in this browser session for now. No scheduled publishing or inbox sync is active.</p><div className="social-mini-stats"><div><b>{count}</b><small>Drafts</small></div><div><b>{contacts.length}</b><small>Local leads</small></div><div><b>0</b><small>Sent by Forge</small></div></div></div>
+      <div className="panel social-panel"><span className="eyebrow">WORK QUEUE</span><h2>{count} saved drafts</h2><p>Drafts created here are saved in this browser on this device. No scheduled publishing or inbox sync is active.</p><div className="social-mini-stats"><div><b>{count}</b><small>Drafts</small></div><div><b>{contacts.length}</b><small>Local leads</small></div><div><b>0</b><small>Sent by Forge</small></div></div></div>
     </div>}
     {tab==='Content planner'&&<div className="panel social-panel"><div className="panel-top"><div><span className="eyebrow">CONTENT WORKSHOP</span><h2>Prepare your next post</h2></div><CalendarDays size={19}/></div><div className="copy-form-grid">
       <label>Brand / workspace<select value={brand} onChange={e=>setBrand(e.target.value)}><option>Nexora</option><option>Lissafi</option><option>Personal author brand</option><option>Book / publishing</option></select></label>
@@ -95,8 +98,8 @@ export default function SocialCommand({ forgeApi, onNotice }) {
     </div>}
     {tab==='Inbox assistant'&&<div className="panel social-panel"><span className="eyebrow">CUSTOMER REPLY ASSISTANT</span><h2>Respond thoughtfully</h2><p>Paste a message you received. Forge can draft a response and flag missing information; it cannot access your live inbox yet.</p><label className="social-field">Business<select value={brand} onChange={e=>setBrand(e.target.value)}><option>Nexora</option><option>Lissafi</option><option>Personal author brand</option><option>Book / publishing</option></select></label><label className="social-field">Channel<select value={channel} onChange={e=>setChannel(e.target.value)}>{channels.map(x=><option key={x.id}>{x.id}</option>)}</select></label><label className="social-field">Customer message / context<textarea rows={5} value={replyContext} onChange={e=>setReplyContext(e.target.value)} placeholder="Paste the message. Remove passwords, OTPs, bank details and other sensitive information."/></label><button className="send-btn" disabled={busy} onClick={generateReply}>{busy?'Drafting…':'Draft a reply'} <Sparkles size={14}/></button>{reply&&<div className="social-generated"><pre>{reply}</pre><button className="connect-btn" onClick={()=>navigator.clipboard?.writeText(reply).then(()=>onNotice('Copied reply.')).catch(()=>onNotice('Clipboard unavailable.'))}><Copy size={13}/> Copy reply</button></div>}</div>}
     {tab==='AI receptionist'&&<div className="panel social-panel"><div className="panel-top"><div><span className="eyebrow">VOICE & CALL AUTOMATION</span><h2>Design your receptionist</h2></div><Headphones size={20}/></div><p>Prepare the call flow before connecting a supported business telephony provider. Live inbound/outbound calling, call recording and transcription are not enabled.</p><label className="social-field">Business<select value={brand} onChange={e=>setBrand(e.target.value)}><option>Nexora</option><option>Lissafi</option><option>Personal author brand</option><option>Book / publishing</option></select></label><label className="social-field">Call scenario<select value={callScenario} onChange={e=>setCallScenario(e.target.value)}><option>New customer enquiry</option><option>Product / service questions</option><option>Appointment or booking request</option><option>Existing customer support</option><option>Lead qualification</option></select></label><button className="send-btn" disabled={busy} onClick={buildCallFlow}>{busy?'Designing…':'Generate receptionist flow'} <Sparkles size={14}/></button>{callScript&&<div className="social-generated"><pre>{callScript}</pre><button className="connect-btn" onClick={()=>navigator.clipboard?.writeText(callScript).then(()=>onNotice('Copied call flow.')).catch(()=>onNotice('Clipboard unavailable.'))}><Copy size={13}/> Copy call flow</button></div>}<div className="social-safety-note"><ShieldCheck size={16}/> Recording/transcription needs clear notice and compliance checks. AI identity, human handoff and emergency escalation must be designed before launch.</div></div>}
-    {tab==='Leads'&&<div className="panel social-panel"><span className="eyebrow">LIGHTWEIGHT LEAD REGISTER</span><h2>Keep follow-ups organised</h2><p>Manual entries only. No contacts are imported or messaged automatically.</p><div className="copy-form-grid"><label>Contact / business<input value={contact} onChange={e=>setContact(e.target.value)} placeholder="Name or business"/></label><label>Notes / next action<input value={contactNote} onChange={e=>setContactNote(e.target.value)} placeholder="Asked for a demo; follow up Friday"/></label></div><label className="social-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I have permission or another appropriate lawful basis to retain this contact for the stated follow-up.</label><button className="send-btn" onClick={()=>{if(!contact.trim()||!consent){onNotice('Add a contact and confirm an appropriate lawful basis before saving.');return}setContacts(p=>[{id:Date.now(),name:contact,note:contactNote},...p]);setContact('');setContactNote('');setConsent(false);onNotice('Lead saved locally in this browser session.')}}><Plus size={14}/> Add lead</button>{contacts.map(x=><div className="social-connection-row" key={x.id}><Users size={15}/><span><b>{x.name}</b><small>{x.note||'No notes'}</small></span></div>)}</div>}
+    {tab==='Leads'&&<div className="panel social-panel"><span className="eyebrow">LIGHTWEIGHT LEAD REGISTER</span><h2>Keep follow-ups organised</h2><p>Manual entries only. No contacts are imported or messaged automatically.</p><div className="copy-form-grid"><label>Contact / business<input value={contact} onChange={e=>setContact(e.target.value)} placeholder="Name or business"/></label><label>Notes / next action<input value={contactNote} onChange={e=>setContactNote(e.target.value)} placeholder="Asked for a demo; follow up Friday"/></label></div><label className="social-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I have permission or another appropriate lawful basis to retain this contact for the stated follow-up.</label><button className="send-btn" onClick={()=>{if(!contact.trim()||!consent){onNotice('Add a contact and confirm an appropriate lawful basis before saving.');return}setContacts(p=>[{id:Date.now(),name:contact,note:contactNote},...p]);setContact('');setContactNote('');setConsent(false);onNotice('Lead saved on this device in this browser.')}}><Plus size={14}/> Add lead</button>{contacts.map(x=><div className="social-connection-row" key={x.id}><Users size={15}/><span><b>{x.name}</b><small>{x.note||'No notes'}</small></span></div>)}</div>}
     {tab==='Overview'&&<div className="panel social-safety-note"><ShieldCheck size={17}/> Every send, publish, call, bulk action, deletion and ad spend must require explicit permission. Official platform eligibility, approved scopes and possible usage fees apply.</div>}
-    <p className="source-disclaimer">Current implementation: interactive planning, AI-assisted draft generation, reply suggestions, receptionist script drafting and a browser-local lead list. Not implemented: OAuth, live inboxes, social publishing/scheduling, analytics sync, WhatsApp webhooks, TikTok posting, telephony, recording or cloud persistence.</p>
+    <p className="source-disclaimer">Current implementation: interactive planning, AI-assisted draft generation, reply suggestions, receptionist script drafting and browser-local draft/lead persistence. Not implemented: OAuth, live inboxes, social publishing/scheduling, analytics sync, WhatsApp webhooks, TikTok posting, telephony, recording or cloud persistence.</p>
   </div>
 }
