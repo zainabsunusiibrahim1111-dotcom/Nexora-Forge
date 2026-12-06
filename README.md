@@ -17,6 +17,8 @@ NEXORA FORGE is a cloud-first, free-first AI coding workspace. It is designed to
 
 Forge is intended to work as a project manager and creative department as well as a coding agent. See the [Manager Brain specification](docs/MANAGER-BRAIN.md) and [Creative Studio specification](docs/CREATIVE-STUDIO.md) for its orchestration, image generation, graphic design, motion design and video production direction. These are product specifications; the runtime capabilities are not yet implemented.
 
+Forge also includes specifications for a [professional Marketing Department](docs/MARKETING-DEPARTMENT.md) and a [Financial Strategy Department](docs/FINANCIAL-STRATEGY-DEPARTMENT.md). These are defined product capabilities and safety requirements; live campaign management, financial data analysis and external actions still need their connectors and execution services.
+
 ## Run locally
 
 ```bash
