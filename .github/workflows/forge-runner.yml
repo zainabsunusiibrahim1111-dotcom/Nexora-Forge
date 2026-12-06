@@ -1,0 +1,71 @@
+name: Forge Cloud Runner
+run-name: Forge ${{ inputs.command }} · ${{ inputs.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: Safe command preset
+        required: true
+        type: choice
+        options:
+          - build
+          - test
+          - lint
+          - audit
+          - worker-check
+      ref:
+        description: Existing branch to check
+        required: true
+        type: string
+        default: main
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: forge-runner-${{ github.workflow }}-${{ inputs.ref }}
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Setup Node.js
+        if: inputs.command != 'worker-check'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        if: inputs.command != 'worker-check'
+        run: npm ci
+      - name: Build
+        if: inputs.command == 'build'
+        run: npm run build
+      - name: Test
+        if: inputs.command == 'test'
+        run: npm test --if-present
+      - name: Lint
+        if: inputs.command == 'lint'
+        run: npm run lint --if-present
+      - name: Dependency audit
+        if: inputs.command == 'audit'
+        run: npm audit --omit=dev
+      - name: Check Worker syntax
+        if: inputs.command == 'worker-check'
+        run: node --check worker/index.js
+      - name: Runner summary
+        if: always()
+        run: |
+          {
+            echo '## NEXORA FORGE cloud runner'
+            echo '- Preset: ${{ inputs.command }}'
+            echo '- Branch: ${{ inputs.ref }}'
+            echo "- Commit: $GITHUB_SHA"
+            echo '- Result: ${{ job.status }}'
+            echo '- Temporary runner; no deployment credentials.'
+          } >> "$GITHUB_STEP_SUMMARY"
