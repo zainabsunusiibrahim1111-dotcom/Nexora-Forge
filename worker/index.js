@@ -274,7 +274,7 @@ export default {
         if(!brief) return response({error:"A founder brief is required."},request,env,400);
         if(!tasks.length) return response({error:"Add at least one task to create a durable plan."},request,env,400);
         const runId=id(), timestamp=now();
-        const title=String(body.title||brief.split(/\\s+/).slice(0,10).join(" ")).slice(0,180);
+        const title=String(body.title||brief.split(/\s+/).slice(0,10).join(" ")).slice(0,180);
         await env.DB.prepare("INSERT INTO brain_runs (id,title,project,autonomy,budget,deadline,brief,plan_text,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
           .bind(runId,title,String(body.project||"Personal").slice(0,80),String(body.autonomy||"Collaborate"),String(body.budget||"₦0 · free-first"),String(body.deadline||"").slice(0,120)||null,brief.slice(0,12000),String(body.planText||"").slice(0,50000),"awaiting_approval",timestamp,timestamp).run();
         const taskIds=tasks.map(()=>id());
@@ -289,7 +289,7 @@ export default {
         await audit(env,"brain.run.create",runId,"success",String(tasks.length)+" tasks");
         return response({id:runId,status:"awaiting_approval",taskCount:tasks.length},request,env,201);
       }
-      const brainRunMatch=url.pathname.match(/^\\/api\\/brain\\/runs\\/([\\w-]+)$/);
+      const brainRunMatch=url.pathname.match(/^\/api\\/brain\\/runs\\/([\w-]+)$/);
       if(brainRunMatch&&request.method==="GET"){
         const run=await env.DB.prepare("SELECT * FROM brain_runs WHERE id=?").bind(brainRunMatch[1]).first();
         if(!run) return response({error:"Brain run not found"},request,env,404);
@@ -297,7 +297,7 @@ export default {
         const events=await env.DB.prepare("SELECT * FROM brain_events WHERE run_id=? ORDER BY created_at ASC LIMIT 200").bind(run.id).all();
         return response({run,tasks:tasks.results||[],events:events.results||[]},request,env);
       }
-      const brainApproveMatch=url.pathname.match(/^\\/api\\/brain\\/runs\\/([\\w-]+)\\/approve$/);
+      const brainApproveMatch=url.pathname.match(/^\/api\\/brain\\/runs\\/([\w-]+)\\/approve$/);
       if(brainApproveMatch&&request.method==="POST"){
         const body=await request.json();
         if(body.approved!==true) return response({error:"Explicit approval is required to activate this task plan."},request,env,403);
@@ -312,7 +312,7 @@ export default {
         await audit(env,"brain.run.approve",run.id,"success","Founder approved task plan");
         return response({id:run.id,status:"ready",message:"Plan approved. Tasks are queued for controlled execution; no task has run yet."},request,env);
       }
-      const brainTaskMatch=url.pathname.match(/^\\/api\\/brain\\/tasks\\/([\\w-]+)$/);
+      const brainTaskMatch=url.pathname.match(/^\/api\\/brain\\/tasks\\/([\w-]+)$/);
       if(brainTaskMatch&&request.method==="PATCH"){
         const body=await request.json();
         const allowed=["ready","in_progress","completed","blocked","failed","cancelled"];
