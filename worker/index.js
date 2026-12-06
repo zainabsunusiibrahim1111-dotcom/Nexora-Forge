@@ -201,6 +201,68 @@ export default {
         await audit(env,"github.pull.create",body.repo,"success",String(data.number));
         return response({number:data.number,url:data.html_url,state:data.state},request,env,201);
       }
+
+      if (url.pathname === "/api/learning/sources" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,platform,source_url,title,source_type,notes,status,created_at FROM learning_sources ORDER BY created_at DESC LIMIT 100").all();
+        return response({sources:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/learning/sources" && request.method === "POST") {
+        const body=await request.json();
+        const platform=String(body.platform||"").toLowerCase();
+        const sourceUrl=String(body.url||"").trim();
+        if(!["youtube","instagram","upload","manual"].includes(platform)) return response({error:"Platform must be youtube, instagram, upload or manual."},request,env,400);
+        if(sourceUrl && !/^https:\/\//i.test(sourceUrl)) return response({error:"Source URL must use HTTPS."},request,env,400);
+        if(platform==="youtube" && sourceUrl && !/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(new URL(sourceUrl).hostname)) return response({error:"Use a YouTube URL."},request,env,400);
+        if(platform==="instagram" && sourceUrl && !/(^|\.)instagram\.com$/.test(new URL(sourceUrl).hostname)) return response({error:"Use an Instagram URL."},request,env,400);
+        let title=String(body.title||"").slice(0,250);
+        if(platform==="youtube" && sourceUrl && !title) {
+          try { const o=await fetch("https://www.youtube.com/oembed?format=json&url="+encodeURIComponent(sourceUrl)); if(o.ok){const meta=await o.json();title=String(meta.title||"").slice(0,250);} } catch {}
+        }
+        const sid=id(), timestamp=now();
+        await env.DB.prepare("INSERT INTO learning_sources (id,platform,source_url,title,source_type,notes,transcript,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+          .bind(sid,platform,sourceUrl||null,title||"Untitled learning source",body.sourceType||"video",String(body.notes||"").slice(0,12000),String(body.transcript||"").slice(0,60000),"imported",timestamp).run();
+        await audit(env,"learning.source.add",sid,"success",platform);
+        return response({id:sid,platform,title:title||"Untitled learning source",status:"imported"},request,env,201);
+      }
+      if (url.pathname === "/api/skills" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,name,summary,category,source_ids_json,version,status,created_at,updated_at FROM skills ORDER BY updated_at DESC LIMIT 100").all();
+        return response({skills:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/skills/generate" && request.method === "POST") {
+        const body=await request.json();
+        const sourceIds=Array.isArray(body.sourceIds)?body.sourceIds.slice(0,10):[];
+        const sourceParts=[];
+        for(const sid of sourceIds){
+          const row=await env.DB.prepare("SELECT id,platform,source_url,title,source_type,notes,transcript FROM learning_sources WHERE id=?").bind(sid).first();
+          if(row) sourceParts.push(row);
+        }
+        const supplied=String(body.material||"").slice(0,60000);
+        if(!sourceParts.length&&!supplied) return response({error:"Add a learning source with a transcript, notes or visual observations first."},request,env,400);
+        const context=[...sourceParts.map(x=>`SOURCE: ${x.platform} | ${x.title} | ${x.source_url||"no URL"}\nTRANSCRIPT: ${x.transcript}\nOBSERVATIONS: ${x.notes}`),supplied].join("\n\n").slice(0,65000);
+        const prompt=`Turn the supplied learning material into a reusable, safe, practical NEXORA FORGE skill. Do not copy a creator's exact wording or claim to have seen inaccessible media. Extract transferable techniques only. Return Markdown with: # Skill name; one-sentence purpose; When to use; Required inputs; Step-by-step procedure; Quality checklist; Common failure modes; Example prompt; Limits and attribution. Make instructions actionable and testable. Clearly label uncertain inferences.\n\nMATERIAL:\n${context}`;
+        const generated=await providerChat({provider:"auto",messages:[{role:"system",content:"You are a meticulous learning engineer who turns source material into reusable task skills. Never invent unseen video or image details."},{role:"user",content:prompt}]},env);
+        const raw=generated.text||"";
+        const heading=raw.match(/^#\s+(.+)$/m);
+        const name=String(body.name||heading?.[1]||"New Forge Skill").slice(0,120);
+        const summary=raw.replace(/^#.*$/m,"").trim().slice(0,500)||"Skill generated from learning material.";
+        const skillId=id(),timestamp=now();
+        await env.DB.prepare("INSERT INTO skills (id,name,summary,category,instructions_md,source_ids_json,version,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+          .bind(skillId,name,summary,String(body.category||"general").slice(0,80),raw,JSON.stringify(sourceIds),1,"draft",timestamp,timestamp).run();
+        await audit(env,"skill.generate",skillId,"success",generated.provider);
+        return response({id:skillId,name,summary,instructions:raw,provider:generated.provider,status:"draft"},request,env,201);
+      }
+      const skillMatch=url.pathname.match(/^\/api\/skills\/([\w-]+)$/);
+      if(skillMatch&&request.method==="GET"){
+        const skill=await env.DB.prepare("SELECT * FROM skills WHERE id=?").bind(skillMatch[1]).first();
+        return skill?response(skill,request,env):response({error:"Skill not found"},request,env,404);
+      }
+      if(skillMatch&&request.method==="PATCH"){
+        const body=await request.json();
+        const status=body.status==="active"?"active":"draft";
+        await env.DB.prepare("UPDATE skills SET status=?,updated_at=? WHERE id=?").bind(status,now(),skillMatch[1]).run();
+        await audit(env,"skill.status",skillMatch[1],"success",status);
+        return response({id:skillMatch[1],status},request,env);
+      }
       if (url.pathname === "/api/audit" && request.method === "GET") {
         const rows=await env.DB.prepare("SELECT * FROM audit_events ORDER BY created_at DESC LIMIT 100").all();
         return response({events:rows.results||[]},request,env);
