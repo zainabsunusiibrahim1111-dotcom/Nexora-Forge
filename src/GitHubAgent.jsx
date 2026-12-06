@@ -15,7 +15,7 @@ export default function GitHubAgent({ forgeApi, onNotice }) {
   const [error,setError]=useState('')
   const [activeTab,setActiveTab]=useState('Plan')
   const [expanded,setExpanded]=useState({})
-  const [terminalCommand,setTerminalCommand]=useState('npm run build')
+  const [terminalCommand,setTerminalCommand]=useState('build')
   const [workspaceRun,setWorkspaceRun]=useState(null)
   const [workspaceBusy,setWorkspaceBusy]=useState(false)
   const [workspaceError,setWorkspaceError]=useState('')
@@ -124,8 +124,8 @@ export default function GitHubAgent({ forgeApi, onNotice }) {
     <div className="forge-terminal-preview forge-cloud-workspace">
       <div className="forge-terminal-heading"><div><TerminalSquare size={16}/><b>Cloud execution workspace</b><span>Ephemeral GitHub-hosted Linux runner</span></div><span className={workspaceRun?.conclusion==='success'?'forge-workspace-good':workspaceRun?.status==='in_progress'?'forge-workspace-running':'forge-terminal-offline'}>{workspaceRun?.conclusion||workspaceRun?.status||'Ready for setup'}</span></div>
       <form className="forge-workspace-form" onSubmit={startWorkspaceRun}>
-        <label>Command to execute on <b>{baseBranch}</b><textarea rows="2" maxLength="1200" value={terminalCommand} onChange={e=>setTerminalCommand(e.target.value)} placeholder="npm run build"/></label>
-        <div className="forge-workspace-actions"><span>10-minute limit · read-only token · no deploy secrets</span><button className="send-btn" type="submit" disabled={workspaceBusy||!terminalCommand.trim()}>{workspaceBusy?'Starting…':'Run in cloud'} <TerminalSquare size={14}/></button></div>
+        <label>Safe command preset for <b>{baseBranch}</b><select value={terminalCommand} onChange={e=>setTerminalCommand(e.target.value)}><option value="build">Build application · npm run build</option><option value="test">Run tests · npm test</option><option value="lint">Run lint · npm run lint</option><option value="audit">Dependency audit · npm audit</option><option value="worker-check">Check Worker syntax · node --check</option></select></label>
+        <div className="forge-workspace-actions"><span>10-minute limit · read-only checkout · no deploy secrets</span><button className="send-btn" type="submit" disabled={workspaceBusy||!terminalCommand.trim()}>{workspaceBusy?'Starting…':'Run in cloud'} <TerminalSquare size={14}/></button></div>
       </form>
       {workspaceRun&&<div className="forge-workspace-result">
         <div className="forge-workspace-result-head"><b>Run status</b><button type="button" className="forge-load-btn" onClick={refreshWorkspaceRun} disabled={workspaceBusy}><RefreshCw size={13}/> Refresh</button></div>
