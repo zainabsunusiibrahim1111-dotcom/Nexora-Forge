@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  Activity, Bot, Boxes, Braces, ChevronDown, ChevronRight, CircleHelp,
+  Activity, Bot, Boxes, Braces, ChevronDown, ChevronRight, CircleHelp, Youtube, Instagram, ImagePlus, BookOpen,
   Cloud, Code2, Command, GitBranch, Github, LayoutDashboard, MessageSquare,
   MoreHorizontal, PanelLeftClose, Plus, Search, Settings2, ShieldCheck,
   Sparkles, Terminal, Workflow, Zap, ArrowUp, Paperclip, Play, Check,
@@ -11,6 +11,7 @@ const nav = [
   { label: 'Workspace', icon: LayoutDashboard },
   { label: 'Projects', icon: FolderGit2 },
   { label: 'Agent tasks', icon: Bot },
+  { label: 'Skill Studio', icon: BookOpen },
   { label: 'Connections', icon: Plug },
   { label: 'Model providers', icon: Cpu },
   { label: 'Usage & limits', icon: Activity },
@@ -36,6 +37,15 @@ export default function App() {
   const [apiToken, setApiToken] = useState('')
   const [apiStatus, setApiStatus] = useState('Not configured')
   const [repos, setRepos] = useState([])
+  const [sourcePlatform, setSourcePlatform] = useState('youtube')
+  const [sourceUrl, setSourceUrl] = useState('')
+  const [sourceTitle, setSourceTitle] = useState('')
+  const [sourceNotes, setSourceNotes] = useState('')
+  const [sourceTranscript, setSourceTranscript] = useState('')
+  const [learningSources, setLearningSources] = useState([])
+  const [skills, setSkills] = useState([])
+  const [generatedSkill, setGeneratedSkill] = useState(null)
+  const [skillBusy, setSkillBusy] = useState(false)
 
   async function forgeApi(path, options = {}) {
     if (!apiUrl || !apiToken) throw new Error('Configure the Worker URL and access token in Connections first.')
@@ -61,6 +71,43 @@ export default function App() {
       setRepos(data.repositories || [])
       setNotice('Loaded ' + (data.repositories || []).length + ' GitHub repositories.')
     } catch (error) { setNotice(error.message) }
+  }
+
+  async function loadSkillLibrary() {
+    try {
+      const [sourceData,skillData]=await Promise.all([forgeApi('/api/learning/sources'),forgeApi('/api/skills')])
+      setLearningSources(sourceData.sources||[])
+      setSkills(skillData.skills||[])
+    } catch(error) { setNotice(error.message) }
+  }
+  async function addLearningSource(e) {
+    e.preventDefault()
+    setSkillBusy(true)
+    try {
+      await forgeApi('/api/learning/sources',{method:'POST',body:JSON.stringify({
+        platform:sourcePlatform,url:sourceUrl,title:sourceTitle,
+        sourceType:sourcePlatform==='upload'?'image':'video',
+        notes:sourceNotes,transcript:sourceTranscript
+      })})
+      setSourceUrl('');setSourceTitle('');setSourceNotes('');setSourceTranscript('')
+      await loadSkillLibrary()
+      setNotice('Learning source saved. Generate a skill from it when ready.')
+    } catch(error) { setNotice(error.message) }
+    finally { setSkillBusy(false) }
+  }
+  async function generateSkill() {
+    setSkillBusy(true)
+    try {
+      const result=await forgeApi('/api/skills/generate',{method:'POST',body:JSON.stringify({sourceIds:learningSources.map(x=>x.id).slice(0,10)})})
+      setGeneratedSkill(result)
+      await loadSkillLibrary()
+      setNotice('Created draft skill using '+result.provider+'. Review it before activating.')
+    } catch(error) { setNotice(error.message) }
+    finally { setSkillBusy(false) }
+  }
+  async function activateSkill(skillId) {
+    try { await forgeApi('/api/skills/'+skillId,{method:'PATCH',body:JSON.stringify({status:'active'})}); await loadSkillLibrary(); setNotice('Skill activated in your library.') }
+    catch(error) { setNotice(error.message) }
   }
 
   async function submitTask(e) {
@@ -104,7 +151,26 @@ export default function App() {
     <main className="main">
       <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA FORGE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> System ready</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
       <div className="content">
-        {active==='Workspace' ? <>
+        {active==='Skill Studio' ? <>
+          <div className="page-heading"><span className="eyebrow"><BookOpen size={13}/> VISUAL LEARNING ENGINE</span><h1>Learn once.<br/><span>Build forever.</span></h1><p>Turn tutorials, walkthroughs, design references and visual techniques into reusable Forge skills.</p></div>
+          <div className="panel skill-intro"><div className="skill-intro-icon"><Sparkles size={22}/></div><div><b>From media to reusable workflows</b><p>Bring a YouTube tutorial, an Instagram reference, a photo or your own notes. Forge extracts the transferable process and drafts a structured skill you can reuse on future projects.</p></div></div>
+          <div className="panel skill-source"><div className="panel-top"><div><span className="eyebrow">01 · ADD LEARNING MATERIAL</span><h2>Choose a source</h2></div><span className="connection-state">You control what gets imported</span></div>
+            <div className="source-platforms">{[{id:'youtube',label:'YouTube',icon:Youtube},{id:'instagram',label:'Instagram',icon:Instagram},{id:'upload',label:'Photos / images',icon:ImagePlus},{id:'manual',label:'Notes / transcript',icon:BookOpen}].map(x=><button type="button" className={sourcePlatform===x.id?'active':''} onClick={()=>setSourcePlatform(x.id)} key={x.id}><x.icon size={16}/>{x.label}</button>)}</div>
+            <form onSubmit={addLearningSource}>
+              <label>Source URL (optional for notes or images)<input value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder={sourcePlatform==='youtube'?'https://youtube.com/watch?v=…':sourcePlatform==='instagram'?'https://www.instagram.com/reel/…':'Link to the original post or image'} /></label>
+              <label>Title / what is this about?<input value={sourceTitle} onChange={e=>setSourceTitle(e.target.value)} placeholder="e.g. Building a premium landing page" /></label>
+              <label>Transcript, captions or step-by-step observations<textarea value={sourceTranscript} onChange={e=>setSourceTranscript(e.target.value)} placeholder="Paste the video transcript, describe what happens in the video, or explain what is visible in the photo. Forge will only analyse material you provide or can lawfully access." rows={4}/></label>
+              <label>Extra details and visual notes<textarea value={sourceNotes} onChange={e=>setSourceNotes(e.target.value)} placeholder="Tools used, design choices, sequence of actions, camera/editing techniques, colours, layout, what you want Forge to learn…" rows={3}/></label>
+              <div className="skill-actions"><button className="send-btn" type="submit" disabled={skillBusy}>Save learning source <Plus size={15}/></button><button className="connect-btn" type="button" onClick={loadSkillLibrary}>Refresh library</button></div>
+            </form>
+            <p className="source-disclaimer">Platform access has limits: YouTube links can provide public video metadata, but transcript/caption access is not guaranteed. Instagram's official API primarily covers eligible accounts and authorised media, not arbitrary private content. For now, paste transcripts or add your own observations. Do not bypass logins, paywalls or platform restrictions.</p>
+          </div>
+          <div className="panel skill-library"><div className="panel-top"><div><span className="eyebrow">02 · YOUR KNOWLEDGE BASE</span><h2>Learning sources <span className="count-pill">{learningSources.length}</span></h2></div><button className="connect-btn" onClick={loadSkillLibrary}>Load sources & skills</button></div>{learningSources.length?learningSources.map(x=><div className="source-row" key={x.id}><div className="source-icon">{x.platform==='youtube'?<Youtube size={16}/>:x.platform==='instagram'?<Instagram size={16}/>:<ImagePlus size={16}/>}</div><div><b>{x.title}</b><small>{x.platform} · {x.status} · {x.source_url||'Notes provided'}</small></div></div>):<div className="empty"><BookOpen size={22}/><b>No learning sources yet</b><p>Add a tutorial, image reference or transcript above.</p></div>}
+            <div className="skill-generate"><div><b>Turn your saved material into a skill</b><small>Forge creates a reusable procedure, checklist, examples and limitations.</small></div><button className="send-btn" onClick={generateSkill} disabled={skillBusy||learningSources.length===0}>{skillBusy?'Working…':'Generate skill'} <Sparkles size={15}/></button></div>
+          </div>
+          {generatedSkill&&<div className="panel generated-skill"><div className="panel-top"><div><span className="eyebrow">03 · NEW DRAFT SKILL</span><h2>{generatedSkill.name}</h2></div><span className="connection-state">Draft · {generatedSkill.provider}</span></div><p>{generatedSkill.summary}</p><pre>{generatedSkill.instructions}</pre><button className="connect-btn" onClick={()=>activateSkill(generatedSkill.id)}>Approve and activate skill</button></div>}
+          <div className="panel skill-library"><div className="panel-top"><div><span className="eyebrow">SKILL LIBRARY</span><h2>Reusable Forge skills</h2></div><span className="connection-state">{skills.length} saved</span></div>{skills.length?skills.map(x=><div className="source-row" key={x.id}><div className="source-icon"><BookOpen size={16}/></div><div><b>{x.name}</b><small>{x.category} · v{x.version} · {x.status}</small></div><span className="connection-state">{x.status}</span></div>):<div className="empty"><Sparkles size={22}/><b>Your skills will live here</b><p>Generate your first skill from a learning source.</p></div>}</div>
+        </> : active==='Workspace' ? <>
           <div className="welcome-row"><div><div className="eyebrow"><Sparkles size={13}/> YOUR AI DEVELOPMENT ENVIRONMENT</div><h1>Build something<br/><span>remarkable.</span></h1><p className="intro">Your projects, AI agents and developer tools — together in one workspace.</p></div><div className="welcome-orb"><div className="orb-ring ring-one"/><div className="orb-ring ring-two"/><div className="orb-core"><Command size={34}/></div></div></div>
           <section className="stats"><div className="stat"><span>ACTIVE PROJECT</span><b>{project}</b><small><GitBranch size={12}/> main branch</small></div><div className="stat"><span>AGENT TASKS</span><b>{tasks.length.toString().padStart(2,'0')}</b><small><Clock3 size={12}/> Session queue</small></div><div className="stat"><span>MODEL ROUTING</span><b>Multi-provider</b><small><Activity size={12}/> Fallback-ready design</small></div><div className="stat"><span>SPENDING MODE</span><b>₦0 upfront</b><small><ShieldCheck size={12}/> Paid calls disabled by default</small></div></section>
           <section className="build-grid"><div className="panel composer-panel"><div className="panel-top"><div><span className="eyebrow">START BUILDING</span><h2>What are we working on?</h2></div><span className="agent-badge"><span/> FORGE AGENT</span></div><div className="mode-tabs">{['Ask','Build','Debug','Autonomous'].map(m=><button className={mode===m?'active':''} onClick={()=>setMode(m)} key={m}>{m==='Ask'?<MessageSquare size={14}/>:m==='Debug'?<Zap size={14}/>:m==='Autonomous'?<Bot size={14}/>:<Code2 size={14}/>} {m}</button>)}</div><form onSubmit={submitTask}><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Describe what you want to build, fix or explore..."/><div className="composer-footer"><div><button type="button" className="subtle-btn"><Paperclip size={14}/> Add context</button><button type="button" className="subtle-btn"><FolderGit2 size={14}/> {project} <ChevronDown size={13}/></button></div><button className="send-btn" type="submit">Queue task <ArrowUp size={15}/></button></div></form><div className="composer-note"><ShieldCheck size={13}/> Tasks are queued locally in this preview; execution activates after secure provider setup.</div>{notice&&<div className="notice">{notice}</div>}</div>
