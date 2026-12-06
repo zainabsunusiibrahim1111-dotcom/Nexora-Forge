@@ -19,6 +19,12 @@
 - Social & Communications Command: initial interactive interface for content drafts, reply assistance, receptionist call-flow scripts and local lead management; official integrations and unified inbox remain future work.
 - Amazon KDP Publishing Desk: title records, policy-aware preflight, AI disclosure checks, metadata, manuscript/cover QA and launch workflow (docs/KDP-PUBLISHING-DESK.md).
 
+## NEXORA ONE founder dashboard
+- Reframed the application as NEXORA ONE, the founder command centre, with NEXORA FORGE retained as its coding and execution department.
+- Added Business HQ workspaces for Nexora, Lissafi and Author & Publishing; added Nexora AI and Marketing entry points that route to existing planning and copywriting tools.
+- Renamed the developer workspace navigation entry and fixed its render route so the existing development environment remains accessible.
+- These sections are navigation and founder-workspace UI. They do not create live external integrations, financial records, cloud sync or a production deployment.
+
 ## Non-coder usability update
 - Added a plain-language Home screen as the default entry point, with everyday request intake, simple help modes, guided setup steps, clear connection status and shortcuts to common departments. This is a UI improvement only; it does not provision or deploy the cloud runtime.
 
