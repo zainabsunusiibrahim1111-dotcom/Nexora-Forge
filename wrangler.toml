@@ -1,0 +1,16 @@
+name = "nexora-forge-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+APP_NAME = "NEXORA FORGE"
+ALLOWED_ORIGIN = "*"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nexora-forge"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[ai]
+binding = "AI"
