@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "NEXORA ONE — Founder Command Centre",
+  "short_name": "NEXORA ONE",
+  "description": "Your private founder workspace for Nexora, Lissafi, publishing and AI-powered work.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#151a22",
+  "theme_color": "#151a22",
+  "icons": [
+    { "src": "/icons/nexora-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
