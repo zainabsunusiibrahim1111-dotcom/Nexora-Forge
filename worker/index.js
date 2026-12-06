@@ -213,7 +213,7 @@ export default {
         for(const path of paths){
           const data=await gh(`/repos/${repoName}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(baseBranch)}`);
           if(data.type!=="file"||data.encoding!=="base64") return response({error:"Only ordinary text files can be edited: "+path},request,env,415);
-          const decoded=atob(String(data.content||"").replace(/\\s/g,""));
+          const decoded=atob(String(data.content||"").replace(/\s/g,""));
           const content=new TextDecoder().decode(Uint8Array.from(decoded,c=>c.charCodeAt(0)));
           if(new TextEncoder().encode(content).length>100000) return response({error:"Selected file is too large for the first coding-agent release: "+path},request,env,413);
           files.push({path,sha:data.sha,content});
