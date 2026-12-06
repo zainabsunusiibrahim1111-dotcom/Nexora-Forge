@@ -72,3 +72,14 @@ Provide autonomy levels:
 - **Delegate:** run the approved plan independently within explicit budgets, scopes and permissions.
 
 The user can pause, cancel, inspect, undo or take over any task.
+
+
+## Current prototype implementation
+
+- Forge Brain is now a dedicated workspace in the Forge navigation.
+- It accepts a founder brief, project context, autonomy preference, budget ceiling and optional deadline.
+- It uses the configured `/api/chat` model route to produce a structured project brief, success criteria, assumptions, specialist assignments, sequenced plan, risks, review checklist and founder report.
+- Specialist role matching is heuristic guidance; roles are not separate agent processes or independent model calls.
+- Brain session reports are saved in the current browser profile using local storage. They are not encrypted cloud memory and do not sync across devices.
+- The approval checkbox records a local acknowledgement only. It does not start tool execution or authorise any external service.
+- This is an orchestration-planning interface, not yet a persistent autonomous agent runtime. Durable task graphs, isolated execution, tool adapters, event streaming, checkpoint recovery and server-side approvals remain future work.
