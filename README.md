@@ -1,31 +1,32 @@
 # NEXORA FORGE
 
-NEXORA FORGE is a cloud-first coding-agent workspace designed around a free-first architecture.
+NEXORA FORGE is a cloud-first, free-first AI coding workspace. It is designed to bring project context, multiple model providers, GitHub workflows and tool connections into one secure development environment.
 
-## Current status
-This repository contains the initial product foundation. Provider execution, MCP credentials, GitHub write operations, Meta messaging, and isolated terminal execution are not enabled yet.
+## What's in this branch
 
-## Product principles
-- Provider-independent model routing with explicit quota/error handling.
-- GitHub-backed projects and checkpointed changes.
-- MCP connections with per-tool permissions.
-- Cloudflare-first application hosting.
-- Isolated execution environments; never run untrusted project code in the web application process.
-- Human approval for deployments, messaging, destructive actions, and production changes.
+- Responsive dark workspace UI with Ask, Build, Debug and Autonomous task modes.
+- Cloudflare Worker API with server-side model adapters for Workers AI, OpenAI and Anthropic.
+- Automatic fallback across configured model providers.
+- D1 schema for durable task records, MCP server registry and audit events.
+- GitHub repository listing, branch listing/creation, recursive file tree, file reads/writes and pull request creation.
+- Explicit approval flags for GitHub write operations.
+- MCP endpoint registry (disabled by default).
+- Deployment and security guidance in `docs/DEPLOYMENT.md`.
 
 ## Run locally
-`npm install`
-`npm run dev`
 
-## Deployment
-Designed for Cloudflare Pages as a static frontend initially. A secure backend and isolated execution service are required before enabling autonomous code execution.
+```bash
+npm install
+npm run dev
+npm run dev:worker
+```
 
-## Roadmap
-1. Workspace UI and project shell
-2. Authentication and project persistence
-3. GitHub repository browsing and branch/PR workflow
-4. Model provider adapters and resumable agent tasks
-5. MCP server registry and permission controls
-6. Cloudflare integration
-7. WhatsApp and Instagram integrations through official Meta APIs
-8. Isolated cloud execution, terminal, tests, and previews
+## Deploy
+
+See [deployment guide](docs/DEPLOYMENT.md). You must create a Cloudflare D1 database, replace the placeholder database ID in `wrangler.toml`, apply migrations, and configure Worker secrets before API features can run.
+
+## Important limitations
+
+This is a working foundation, not yet a Fable-equivalent autonomous coding agent. Terminal execution, package installation, tests, live preview, full MCP protocol execution, OAuth sign-in, WhatsApp/Instagram and Cloudflare account deployment actions still require additional secure services and official credentials. Never execute untrusted repository code inside the Worker.
+
+Keep OpenAI and Anthropic secrets unset unless you explicitly accept their costs. Workers AI quotas are limited and can change. GitHub access does not provide model tokens.
