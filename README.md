@@ -1,20 +1,25 @@
 # NEXORA FORGE
 
-NEXORA FORGE is a cloud-first, free-first AI coding workspace designed to bring project context, multiple model providers, GitHub workflows and creative production into one secure environment.
+NEXORA FORGE is a cloud-first, free-first AI workspace combining software engineering, personal management, creative production and publishing.
 
 ## What's in this branch
 
-- Responsive dark workspace UI with Ask, Build, Debug and Autonomous task modes.
+- Responsive dark workspace shell with Ask, Build, Debug and Autonomous task modes.
 - Cloudflare Worker API with Workers AI, OpenAI and Anthropic model adapters.
-- GitHub repository listing, branches, file reads/writes and pull requests with approval gates.
+- GitHub repository, branch, file and pull request foundation with approval gates.
 - Visual Learning & Skill Studio for user-provided transcripts and notes.
-- Dedicated Writer Studio with manuscript editor, local autosave, typewriter focus mode, word counts, font controls, AI suggestions and TXT/Markdown export.
+- Writer Studio with manuscript editor, local autosave, typewriter focus mode, counts, AI suggestions and TXT/Markdown export.
+- Personal Manager with editable personal profile, separate business workspaces, manual daily task planner and AI-generated daily brief from user-provided context.
+- Publishing House editorial intake and professional editorial assessment workflow.
+- Cover Studio design brief and art-direction workflow.
 - Voice & Audiobook Studio interface and production workflow.
 - Website Connect interface for GitHub, Cloudflare Pages, WordPress, Shopify/Webflow and public read-only website workflows.
-- Product specifications for advertising/video generation, UGC characters, Manager Brain, marketing and financial strategy.
 
 ## Product specifications
 
+- [Personal Manager](docs/PERSONAL-MANAGER.md)
+- [Publishing House & Editorial Department](docs/PUBLISHING-EDITORIAL-HOUSE.md)
+- [Book Cover & Publishing Art Studio](docs/BOOK-COVER-STUDIO.md)
 - [AI Advertising & Video Production Engine](docs/AI-ADVERTISING-VIDEO-ENGINE.md)
 - [Writer Studio](docs/WRITER-STUDIO.md)
 - [Voice & Audiobook Studio](docs/VOICE-AUDIOBOOK-STUDIO.md)
@@ -38,7 +43,9 @@ See docs/DEPLOYMENT.md. Create a Cloudflare D1 database, replace the placeholder
 
 ## Important limitations
 
-Writer Studio is an initial browser-local editor foundation. Manuscript cloud sync, robust DOCX/EPUB/PDF export, full manuscript retrieval and advanced editorial tools remain to be implemented. Voice generation and audiobook rendering are not connected yet. Website connections are interface/product direction only; secure OAuth, CMS publishing and Cloudflare account integration remain to be implemented. Video generation also requires suitable inference compute; application code alone cannot make GPU inference free.
+Personal Manager data currently saves in this browser only. Cross-device memory, scheduled briefings, calendar/email integrations and secure cloud profile storage are not connected. AI daily briefs require a configured model provider and use only context the user supplies in this prototype. No calendar events are created.
+
+Writer Studio is an initial browser-local editor. Cloud sync, advanced publishing exports and full manuscript management remain future work. Publishing House and Cover Studio currently create written assessments/art directions; no full image-generation, typography/layout or print-ready cover pipeline is connected. Voice generation and audiobook rendering are not connected. Website OAuth/CMS publishing is not connected. Video generation requires suitable inference compute; application code alone cannot make GPU inference free.
 
 This is not yet a Fable-equivalent autonomous coding agent. Terminal execution, isolated workspaces, full MCP execution, production deployment and several external integrations still need secure services and credentials. Never execute untrusted repository code inside the Worker.
 
