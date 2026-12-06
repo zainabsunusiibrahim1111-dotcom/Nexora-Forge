@@ -35,7 +35,8 @@
 8. In Forge Connections, enter the Worker URL and the same FORGE_ACCESS_TOKEN, then test the API.
 
 ## Zero-budget mode
-- Workers AI is used when the Worker AI binding is available and the selected model is supported by the account.
+- Automatic routing and queued specialist jobs use Workers AI only. If it is unavailable or over quota, the task fails/retries rather than silently switching to a paid provider.
+- OpenAI and Anthropic are called only when explicitly selected in a request; adding their secrets alone does not enable automatic paid fallback.
 - Workers AI quota and model availability are controlled by Cloudflare and can change.
 - OpenAI and Anthropic secrets are optional and may incur charges. Keep them unset to avoid those paid providers.
 - GitHub access is separate from model quota. GitHub does not provide free AI tokens.
