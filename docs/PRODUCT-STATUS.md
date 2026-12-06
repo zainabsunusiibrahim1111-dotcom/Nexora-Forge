@@ -1,5 +1,9 @@
 # NEXORA FORGE product status
 
+## Product direction now defined
+- Manager Brain: human-style project leadership loop, specialist roles, task state, persistent checkpoints, decision log, autonomy levels and approval boundaries (`docs/MANAGER-BRAIN.md`).
+- Creative Studio: image generation provider architecture, professional graphic-design workflow, art direction, motion/video production workflow and quality review (`docs/CREATIVE-STUDIO.md`).
+
 ## Implemented in this foundation
 - Premium dark workspace shell and responsive navigation.
 - Ask / Build / Debug / Autonomous task modes (UI).
@@ -15,6 +19,8 @@
 
 ## Not yet implemented / requires credentials or additional infrastructure
 - User sign-in, tenant isolation and production session management.
+- Manager orchestration runtime: durable project/task state machine, dependency scheduler, specialist-agent delegation, decision log, checkpoints and manager review loop.
+- Creative Studio runtime/UI: connected image-generation and editing providers, asset library/versioning, design canvas/export pipeline, motion timeline and rendered video generation.
 - Full YouTube OAuth/caption retrieval and video/frame analysis.
 - Meta OAuth and automated Instagram Graph API media import.
 - Direct image upload, private R2 storage, multimodal image analysis and video frame extraction.
