@@ -1,0 +1,36 @@
+name: NEXORA ONE Cloudflare Pages package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/visual-skill-studio
+
+permissions:
+  contents: read
+
+jobs:
+  build-pages-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build Cloudflare Pages output
+        run: npm run build
+      - name: Upload deployable Pages output
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-one-cloudflare-pages-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
