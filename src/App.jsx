@@ -32,13 +32,63 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [tasks, setTasks] = useState([])
   const [sidebar, setSidebar] = useState(true)
+  const [apiUrl, setApiUrl] = useState('')
+  const [apiToken, setApiToken] = useState('')
+  const [apiStatus, setApiStatus] = useState('Not configured')
+  const [repos, setRepos] = useState([])
 
-  function submitTask(e) {
+  async function forgeApi(path, options = {}) {
+    if (!apiUrl || !apiToken) throw new Error('Configure the Worker URL and access token in Connections first.')
+    const res = await fetch(apiUrl.replace(/\/$/, '') + path, {
+      ...options,
+      headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + apiToken, ...(options.headers || {}) }
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Forge API request failed')
+    return data
+  }
+  async function testApi() {
+    try {
+      const res = await fetch(apiUrl.replace(/\/$/, '') + '/api/health')
+      const data = await res.json()
+      if (!res.ok || !data.ok) throw new Error('Health check failed')
+      setApiStatus(data.database ? 'Connected · D1 ready' : 'Connected · D1 missing')
+    } catch (error) { setApiStatus('Failed · ' + error.message) }
+  }
+  async function loadRepos() {
+    try {
+      const data = await forgeApi('/api/github/repos')
+      setRepos(data.repositories || [])
+      setNotice('Loaded ' + (data.repositories || []).length + ' GitHub repositories.')
+    } catch (error) { setNotice(error.message) }
+  }
+
+  async function submitTask(e) {
     e.preventDefault()
     if (!prompt.trim()) return
-    setTasks([{ id: Date.now(), title: prompt.trim(), mode, status: 'Queued locally' }, ...tasks])
-    setNotice('Task saved in this session. Connect an AI provider and secure execution runtime to run it.')
+    const title = prompt.trim()
+    const taskId = Date.now()
+    setTasks(prev => [{ id: taskId, title, mode, status: 'Queued locally' }, ...prev])
     setPrompt('')
+    if (!apiUrl || !apiToken) {
+      setNotice('Task is saved in this browser session. Connect the Forge Worker in Connections to persist it and call a model.')
+      return
+    }
+    try {
+      const saved = await forgeApi('/api/tasks', { method: 'POST', body: JSON.stringify({ title, mode: mode.toLowerCase() }) })
+      const answer = await forgeApi('/api/chat', { method: 'POST', body: JSON.stringify({
+        provider: 'auto',
+        messages: [
+          { role: 'system', content: 'You are NEXORA FORGE, a senior software engineering agent. Give careful plans and code guidance. Never claim to edit files, execute commands, run tests or deploy unless a connected tool actually did so.' },
+          { role: 'user', content: title }
+        ]
+      }) })
+      setTasks(prev => prev.map(task => task.id === taskId ? { ...task, id: saved.id, status: 'Model response received', result: answer.text, provider: answer.provider } : task))
+      setNotice('Response received from ' + answer.provider + '. Terminal execution and repository edits are not enabled yet.')
+    } catch (error) {
+      setTasks(prev => prev.map(task => task.id === taskId ? { ...task, status: 'Saved · needs setup', result: error.message } : task))
+      setNotice(error.message)
+    }
   }
 
   return <div className="shell">
