@@ -4,6 +4,7 @@ import PersonalManager from './PersonalManager.jsx'
 import PublishingHouse from './PublishingHouse.jsx'
 import CopywritingStudio from './CopywritingStudio.jsx'
 import KDPDesk from './KDPDesk.jsx'
+import SocialCommand from './SocialCommand.jsx'
 import {
   Activity, Bot, Boxes, Braces, PenLine, ChevronDown, ChevronRight, CircleHelp, Youtube, Instagram, ImagePlus, BookOpen,
   Cloud, Code2, Command, GitBranch, Github, LayoutDashboard, MessageSquare,
@@ -21,6 +22,7 @@ const nav = [
   { label: 'Writer Studio', icon: BookOpen },
   { label: 'Copywriting Studio', icon: PenLine },
   { label: 'KDP Publishing Desk', icon: BookOpen },
+  { label: 'Social & Communications', icon: MessageSquare },
   { label: 'Publishing House', icon: BookOpen },
   { label: 'Cover Studio', icon: ImagePlus },
   { label: 'Voice & Audiobooks', icon: Activity },
@@ -164,7 +166,7 @@ export default function App() {
     <main className="main">
       <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA FORGE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> System ready</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
       <div className="content">
-        {active==='Personal Manager' ? <PersonalManager forgeApi={forgeApi} onNotice={setNotice}/> : active==='Copywriting Studio' ? <CopywritingStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='KDP Publishing Desk' ? <KDPDesk forgeApi={forgeApi} onNotice={setNotice}/> : active==='Publishing House' ? <PublishingHouse mode="Editorial House" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Cover Studio' ? <PublishingHouse mode="Cover Studio" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Writer Studio' ? <WriterStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='Voice & Audiobooks' ? <>
+        {active==='Personal Manager' ? <PersonalManager forgeApi={forgeApi} onNotice={setNotice}/> : active==='Copywriting Studio' ? <CopywritingStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='KDP Publishing Desk' ? <KDPDesk forgeApi={forgeApi} onNotice={setNotice}/> : active==='Social & Communications' ? <SocialCommand forgeApi={forgeApi} onNotice={setNotice}/> : active==='Publishing House' ? <PublishingHouse mode="Editorial House" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Cover Studio' ? <PublishingHouse mode="Cover Studio" forgeApi={forgeApi} onNotice={setNotice}/> : active==='Writer Studio' ? <WriterStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='Voice & Audiobooks' ? <>
           <div className="page-heading"><span className="eyebrow">VOICE & AUDIOBOOK STUDIO</span><h1>Give every word<br/><span>a voice.</span></h1><p>Voiceovers, fictional character voices, narration and full-length audiobook production.</p></div>
           <div className="studio-feature-grid">
             <div className="panel studio-feature"><div className="studio-feature-icon"><Activity size={21}/></div><span className="eyebrow">01 · FORGE VOICE</span><h2>Natural AI voiceovers</h2><p>Ad narration, UGC scripts, explainers, character dialogue and multilingual narration with delivery direction, pronunciation controls and take comparisons.</p><span className="connection-state">Speech engine not connected</span></div>
