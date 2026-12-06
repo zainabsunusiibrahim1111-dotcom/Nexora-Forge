@@ -277,12 +277,13 @@ export default {
         const body=await request.json();
         const targetRepo=String(body.repo||"");
         const refName=String(body.ref||"");
-        const command=String(body.command||"").trim();
+        const command=String(body.command||"");
+        const allowedCommands=["build","test","lint","audit","worker-check"];
         const runLabel=String(body.runLabel||"");
         if(targetRepo!==repoName||!validRepo) return response({error:"Workspace execution is restricted to the connected repository."},request,env,403);
         if(!/^[A-Za-z0-9_./-]{1,180}$/.test(refName)||refName.includes("..")||refName.startsWith("/")||refName.endsWith("/")||refName.includes("//")) return response({error:"A valid existing branch or tag ref is required."},request,env,400);
         if(body.approved!==true) return response({error:"Explicit approval is required before starting a cloud command."},request,env,403);
-        if(!command||command.length>1200||/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(command)) return response({error:"Enter a command of 1–1,200 characters."},request,env,400);
+        if(!allowedCommands.includes(command)) return response({error:"Choose one of the approved runner presets: build, test, lint, audit or worker-check. Arbitrary shell commands are disabled."},request,env,400);
         if(!/^[A-Za-z0-9-]{12,80}$/.test(runLabel)) return response({error:"A valid unique run label is required."},request,env,400);
         const dispatchedAt=now();
         await gh("/repos/"+repoName+"/actions/workflows/forge-workspace.yml/dispatches","POST",{ref:refName,inputs:{ref:refName,command,run_label:runLabel}});
