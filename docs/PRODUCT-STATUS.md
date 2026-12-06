@@ -1,32 +1,38 @@
 # NEXORA FORGE product status
 
 ## Product direction now defined
-- Professional Marketing Department: strategy, research, positioning, content, growth, performance marketing, SEO and measurement (docs/MARKETING-DEPARTMENT.md).
-- Financial Strategy Department: SME finance, budgeting, cash-flow, forecasting, reconciliations, risk analysis and investment education (docs/FINANCIAL-STRATEGY-DEPARTMENT.md).
-- Manager Brain: project leadership loop, specialist roles, persistent checkpoints, decision log and approval boundaries (docs/MANAGER-BRAIN.md).
-- Creative Studio and AI Advertising & Video Production Engine: image/video generation, UGC character continuity, scripts, storyboards, timeline editing, rendering and creative QA (docs/CREATIVE-STUDIO.md; docs/AI-ADVERTISING-VIDEO-ENGINE.md).
-- Writer Studio: professional author/editor workflow, typewriter-accurate editing, manuscript structure, style/canon memory and publishing exports (docs/WRITER-STUDIO.md).
-- Voice & Audiobook Studio: natural TTS, fictional voices, narration, chapter production and audiobook mastering (docs/VOICE-AUDIOBOOK-STUDIO.md).
-- Website Connect: authorised website/CMS/repository connections, site understanding, draft-first publishing and rollback (docs/WEBSITE-CONNECT.md).
+- Personal Manager: user-controlled personal context, separate business workspaces, daily briefings, time-block planning, goals, routines and permissioned integrations (docs/PERSONAL-MANAGER.md).
+- Publishing House & Editorial Department: developmental editing, line editing, copyediting, proofreading, continuity and production QA (docs/PUBLISHING-EDITORIAL-HOUSE.md).
+- Book Cover & Publishing Art Studio: art direction, original artwork, typography/layout, full-wrap cover production and print QA (docs/BOOK-COVER-STUDIO.md).
+- Professional Marketing Department and Financial Strategy Department.
+- Manager Brain: project leadership loop, specialist roles, checkpoints and approval boundaries.
+- Creative Studio and AI Advertising & Video Production Engine: image/video generation, UGC character continuity, scripts, storyboards, timeline editing, rendering and QA.
+- Writer Studio: author/editor workflow, typewriter editing, manuscript structure, style/canon memory and publishing exports.
+- Voice & Audiobook Studio: natural TTS, fictional voices, narration, chapter production and audiobook mastering.
+- Website Connect: authorised website/CMS/repository connections, site understanding, draft-first publishing and rollback.
 
 ## Implemented in this foundation
 - Premium dark workspace shell and responsive navigation.
 - Ask / Build / Debug / Autonomous task modes (UI).
-- Cloudflare Worker API with health check and Workers AI/OpenAI/Anthropic adapters.
+- Cloudflare Worker API with Workers AI/OpenAI/Anthropic adapters.
 - D1 persistence for tasks, MCP registry, audit events, learning sources and reusable skills.
 - GitHub repository listing, branches, recursive file tree, file reads/writes and pull requests.
-- Disabled-by-default MCP endpoint registration.
 - Visual Learning & Skill Studio with user-provided transcripts/notes, skill generation and activation.
-- Writer Studio initial interface: dedicated manuscript editor, local browser autosave, typewriter focus-line scrolling, word/character/paragraph counts, font controls, AI suggestion panel using existing chat endpoint, and TXT/Markdown export.
+- Writer Studio initial interface: browser-local autosave, typewriter focus scrolling, word/character/paragraph counts, font controls, AI suggestions and TXT/Markdown export.
+- Personal Manager initial interface: editable profile, local personal context, separate editable business workspaces, manual task list and daily brief generation through existing chat endpoint. Seeded business workspaces: Nexora and Lissafi.
+- Publishing House initial interface: book intake and AI-generated concept-level editorial assessment.
+- Cover Studio initial interface: cover design brief and AI-generated written art directions.
 - Voice & Audiobook Studio navigation/interface shell and documented production workflow.
 - Website Connect navigation/interface shell and documented integration plan.
 
 ## Not yet implemented / requires credentials or additional infrastructure
-- User sign-in, tenant isolation and production session management.
-- Writer: authenticated cloud sync, chapter/outline/character/research tools, version history, robust import, DOCX/EPUB/PDF exports and full manuscript context retrieval.
-- Voice: TTS provider adapters, voice catalogue, speech generation, audio preview/editor, consent workflow, audiobook queue, mastering and exports.
-- Website: domain verification, read-only crawler, GitHub site manager UI, Cloudflare OAuth/API, WordPress and other CMS connectors, preview/publish/rollback.
-- Creative Studio runtime: connected image/video providers, asset library/versioning, R2 upload pipeline, GPU workers, generation queue, timeline editor and FFmpeg rendering.
+- Personal Manager: authenticated encrypted cloud memory, cross-device sync, memory source/confidence controls, scheduled briefings, calendar/email/task connectors, notifications and persistent automation.
+- Publishing House: full manuscript import, tracked changes, chapter-aware continuity engine, source-backed fact checking, proofing and production QA.
+- Cover Studio: image-generation provider, editable typography/layout canvas, character/series asset continuity, spine calculator, printer templates and print-ready PDF/TIFF export.
+- Writer: cloud sync, chapter/outline/character/research tools, version history, robust import and DOCX/EPUB/PDF exports.
+- Voice: TTS provider adapters, voice catalogue, speech generation, audio editor, consent workflow, audiobook queue, mastering and exports.
+- Website: domain verification, crawler, GitHub site manager, Cloudflare OAuth/API, WordPress and CMS connectors, preview/publish/rollback.
+- Creative Studio runtime: image/video providers, asset library, R2 pipeline, GPU workers, generation queue, timeline editor and FFmpeg rendering.
 - Marketing execution and finance analysis runtimes.
 - Manager orchestration runtime and specialist-agent delegation.
 - Full YouTube OAuth/caption retrieval and video/frame analysis; Meta OAuth and authorised Instagram media import.
@@ -35,6 +41,8 @@
 - WhatsApp/Instagram messaging via approved Meta business integrations.
 - End-to-end security tests and production deployment.
 
-## Cost and capability truth
+## Privacy, safety and cost
 
-A free-first architecture can offer local/open-source models and free provider quotas where available, but does not guarantee unlimited free cloud inference. Neural video and high-quality speech require compute. Paid providers must be opt-in and clearly priced. Open model licences and commercial rights must be checked per model/version. Never claim a generation or publishing action succeeded unless the service actually completed it.
+Personal and business memory must be user-controlled, inspectable, correctable, exportable and deletable. Never silently ingest private sources or infer sensitive facts. Keep personal and business data separated. Require explicit approval for external actions.
+
+A free-first architecture can use local/open models and free quotas where available, but does not guarantee unlimited free cloud inference. Video, high-quality speech and image generation require suitable compute. Paid providers must be opt-in and clearly priced. Never claim an action succeeded unless the connected service confirms it.
