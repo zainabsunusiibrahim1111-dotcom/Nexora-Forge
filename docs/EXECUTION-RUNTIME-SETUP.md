@@ -6,6 +6,10 @@
 - Cloudflare Queue consumer invokes the configured model provider for each task, records the output, unlocks dependent tasks, retries failures and updates run status.
 - Each specialist job is a model-driven work product. It does not have shell access, repository write access, MCP tool execution or external messaging rights.
 
+## Founder workspace backend
+
+The first persistent founder workspace API is available at `/api/founder/overview`, `/api/founder/workspaces`, `/api/founder/projects` and `/api/founder/tasks`. It stores Nexora, Lissafi, Author & Publishing and Personal workspaces, plus projects and task records in D1. Task status updates use `PATCH /api/founder/tasks/:id`. These endpoints are protected by the single-founder `FORGE_ACCESS_TOKEN`; this is a private single-owner deployment baseline, not multi-user authentication. Do not expose the Worker publicly until stronger identity, token rotation and abuse controls are added. Do not store sensitive personal details in these initial task/project fields.
+
 ## Required Cloudflare setup
 1. Create a Cloudflare D1 database named nexora-forge.
 2. Replace the placeholder database_id in wrangler.toml with the real D1 database ID.
@@ -27,7 +31,7 @@
    npx wrangler secret put OPENAI_API_KEY
    npx wrangler secret put ANTHROPIC_API_KEY
    ```
-6. Configure ALLOWED_ORIGIN to the exact deployed Forge frontend origin. Do not leave wildcard CORS for a production deployment.
+6. Replace the `ALLOWED_ORIGIN` placeholder in `wrangler.toml` with the exact deployed NEXORA ONE frontend origin (for example, your actual `https://<project>.pages.dev` address). Do not use `*` for production CORS. The placeholder will not allow your deployed app until replaced.
 7. Deploy:
    ```bash
    npx wrangler deploy
