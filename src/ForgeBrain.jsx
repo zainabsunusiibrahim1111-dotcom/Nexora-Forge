@@ -28,6 +28,8 @@ export default function ForgeBrain({ forgeApi, onNotice }) {
   const [approved,setApproved]=useState(false)
   const [cloudRunId,setCloudRunId]=useState('')
   const [cloudStatus,setCloudStatus]=useState('')
+  const [cloudTasks,setCloudTasks]=useState([])
+  const [refreshBusy,setRefreshBusy]=useState(false)
   const [approvalBusy,setApprovalBusy]=useState(false)
   const [error,setError]=useState('')
   const [listening,setListening]=useState(false)
@@ -95,9 +97,11 @@ export default function ForgeBrain({ forgeApi, onNotice }) {
       try {
         const section=(record.text.match(/EXECUTION PLAN[\s\S]*?(?=\n[A-Z][A-Z &/()-]{3,}\n|$)/i)||[])[0]||record.text
         const extracted=section.split('\n').map(line=>line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(line=>line.length>12&&!/^EXECUTION PLAN$/i.test(line)).slice(0,15)
-        const taskItems=(extracted.length?extracted:[brief.trim()]).map((line,index)=>({title:line.slice(0,220),description:line,specialist:assigned[index%assigned.length]?.name||'Operations Manager',dependsOn:[]}))
+        const taskItems=(extracted.length?extracted:[brief.trim()]).map((line,index)=>({title:line.slice(0,220),description:line,specialist:assigned[index%assigned.length]?.name||'Operations Manager',dependsOn:index>0?[index-1]:[]}))
         const saved=await forgeApi('/api/brain/runs',{method:'POST',body:JSON.stringify({brief:record.brief,title:record.brief.slice(0,160),project:record.project,autonomy:record.mode,budget:record.budget,deadline:record.deadline,planText:record.text,tasks:taskItems})})
-        setCloudRunId(saved.id);setCloudStatus('Saved securely in Forge database · awaiting your approval')
+        setCloudRunId(saved.id);setCloudStatus('Saved in Forge database · awaiting your approval')
+        const detail=await forgeApi('/api/brain/runs/'+saved.id)
+        setCloudTasks(detail.tasks||[])
       } catch(saveError) { setCloudRunId('');setCloudStatus('Cloud save unavailable: '+(saveError.message||'Worker not connected')) }
       onNotice('Forge Brain prepared your plan. Review it before approving any tasks.')
     }catch(err){setError(err.message||'Forge Brain could not reach a configured model.');setPhase('blocked');onNotice(err.message||'Forge Brain request failed.')}
@@ -108,12 +112,20 @@ export default function ForgeBrain({ forgeApi, onNotice }) {
     setApprovalBusy(true)
     try{
       const saved=await forgeApi('/api/brain/runs/'+cloudRunId+'/approve',{method:'POST',body:JSON.stringify({approved:true})})
-      setCloudStatus('Approved · tasks are ready for controlled execution')
+      setCloudStatus('Approved · specialist tasks dispatched to the execution queue')
+      await refreshCloudRun()
       onNotice(saved.message||'Plan approval recorded.')
     }catch(err){onNotice(err.message||'Could not record approval.')}
     finally{setApprovalBusy(false)}
   }
-  function reset(){stopListening();if(typeof window!=='undefined')window.speechSynthesis?.cancel();setSpeaking(false);setBrief('');setResult(null);setPhase('idle');setError('');setApproved(false);setCloudRunId('');setCloudStatus('')}
+  async function refreshCloudRun(){
+    if(!cloudRunId)return
+    setRefreshBusy(true)
+    try{const detail=await forgeApi('/api/brain/runs/'+cloudRunId);setCloudTasks(detail.tasks||[]);setCloudStatus('Cloud status refreshed · '+(detail.run?.status||'unknown'))}
+    catch(err){setCloudStatus('Could not refresh cloud status: '+(err.message||'API error'))}
+    finally{setRefreshBusy(false)}
+  }
+  function reset(){stopListening();if(typeof window!=='undefined')window.speechSynthesis?.cancel();setSpeaking(false);setBrief('');setResult(null);setPhase('idle');setError('');setApproved(false);setCloudRunId('');setCloudStatus('');setCloudTasks([])}
   const phases=stages.map((name,i)=>({name,state:phase==='idle'?'waiting':i< (phase==='blocked'?1:phase==='report'?7:1)?'done':i===0?'active':'waiting'}))
   return <div className="forge-brain">
     <div className="page-heading"><span className="eyebrow">NEXORA FORGE · ORCHESTRATION CORE</span><h1>Forge <span>Brain.</span></h1><p>The command layer that turns a founder's brief into a coordinated plan, specialist handoffs and a reviewable result.</p></div>
@@ -140,6 +152,6 @@ export default function ForgeBrain({ forgeApi, onNotice }) {
     </div>
     {result&&<section className="panel brain-result"><div className="panel-top"><div><span className="eyebrow">04 · BRAIN REPORT</span><h2>Founder execution brief</h2></div><div className="brain-report-actions"><button type="button" className="voice-btn" onClick={speakReport}>{speaking?<VolumeX size={14}/>:<Volume2 size={14}/>} {speaking?'Stop reading':'Read aloud'}</button><span className="connection-state">Generated · {result.provider}</span></div></div><div className="brain-result-meta"><span><GitBranch size={13}/>{result.project}</span><span><Clock3 size={13}/>{new Date(result.createdAt).toLocaleString()}</span><span><ClipboardCheck size={13}/>{result.mode} mode</span></div><pre>{result.text}</pre><div className="brain-approval"><div><LockKeyhole size={16}/><div><b>Plan only — execution not authorised</b><small>Review the plan first. Approval activates the saved task list; it does not execute tools or spend money.</small></div></div><label><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/> I have reviewed this plan and approve activating its saved task list.</label><small className="brain-cloud-status">{cloudStatus||'Saving the task plan to your Forge database…'}</small><button className="connect-btn" disabled={!approved||!cloudRunId||approvalBusy} onClick={approvePlan}>{approvalBusy?'Recording approval…':'Approve task plan'} <ChevronRight size={14}/></button></div></section>}
     <section className="panel brain-history"><div className="panel-top"><div><span className="eyebrow">05 · CONTINUITY</span><h2>Recent brain sessions</h2></div><button className="text-btn" onClick={reset}><RotateCcw size={13}/> New brief</button></div>{history.length===0?<div className="empty"><BrainCircuit size={20}/><b>No brain sessions yet</b><p>Your locally saved plans will appear here.</p></div>:history.slice(0,5).map(h=><div className="brain-history-row" key={h.id}><div><b>{h.brief}</b><small>{h.project} · {h.mode} · {new Date(h.createdAt).toLocaleString()}</small></div><button className="text-btn" onClick={()=>{setResult(h);setBrief(h.brief);setProject(h.project);setMode(h.mode);setBudget(h.budget);setDeadline(h.deadline||'');setPhase('report')}}>Open report <ChevronRight size={13}/></button></div>)}</section>
-    <p className="brain-disclaimer"><Pause size={13}/> Runtime status: plans, task records, approval state and task checkpoints can now be stored in D1. Specialist execution, queues, isolated terminals, durable memory, live calendar and tool adapters are still not connected.</p>
+    <p className="brain-disclaimer"><Pause size={13}/> Runtime status: D1 task graphs and approval-gated specialist model jobs are implemented. GitHub code-editing agent, MCP execution, isolated terminal, live memory sync and calendar integrations still need their dedicated adapters and credentials.</p>
   </div>
 }
