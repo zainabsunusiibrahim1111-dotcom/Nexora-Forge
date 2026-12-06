@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nexora-one-shell-v2';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/nexora-mark.svg'];
+const CACHE_NAME = 'nexora-one-shell-v3';
+const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/nexora-mark.svg', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
