@@ -1,23 +1,28 @@
 # NEXORA FORGE
 
-NEXORA FORGE is a cloud-first, free-first AI coding workspace. It is designed to bring project context, multiple model providers, GitHub workflows and tool connections into one secure development environment.
+NEXORA FORGE is a cloud-first, free-first AI coding workspace designed to bring project context, multiple model providers, GitHub workflows and creative production into one secure environment.
 
 ## What's in this branch
 
 - Responsive dark workspace UI with Ask, Build, Debug and Autonomous task modes.
-- Cloudflare Worker API with server-side model adapters for Workers AI, OpenAI and Anthropic.
-- Automatic fallback across configured model providers.
-- D1 schema for durable task records, MCP server registry and audit events.
-- GitHub repository listing, branch listing/creation, recursive file tree, file reads/writes and pull request creation.
-- Explicit approval flags for GitHub write operations.
-- MCP endpoint registry (disabled by default).
-- Deployment and security guidance in docs/DEPLOYMENT.md.
+- Cloudflare Worker API with Workers AI, OpenAI and Anthropic model adapters.
+- GitHub repository listing, branches, file reads/writes and pull requests with approval gates.
+- Visual Learning & Skill Studio for user-provided transcripts and notes.
+- Dedicated Writer Studio with manuscript editor, local autosave, typewriter focus mode, word counts, font controls, AI suggestions and TXT/Markdown export.
+- Voice & Audiobook Studio interface and production workflow.
+- Website Connect interface for GitHub, Cloudflare Pages, WordPress, Shopify/Webflow and public read-only website workflows.
+- Product specifications for advertising/video generation, UGC characters, Manager Brain, marketing and financial strategy.
 
-## Product direction
+## Product specifications
 
-Forge is intended to work as a project manager and creative department as well as a coding agent. See the [Manager Brain specification](docs/MANAGER-BRAIN.md), [Creative Studio specification](docs/CREATIVE-STUDIO.md), and [AI Advertising & Video Production Engine](docs/AI-ADVERTISING-VIDEO-ENGINE.md). The advertising engine defines UGC character creation, ad strategy and scripts, cinematic/video workflows, timeline editing, rendering, quality checks and a zero-budget operating strategy. These are product specifications; the full creative runtime is not yet implemented.
-
-Forge also includes specifications for a [professional Marketing Department](docs/MARKETING-DEPARTMENT.md) and a [Financial Strategy Department](docs/FINANCIAL-STRATEGY-DEPARTMENT.md). These are defined product capabilities and safety requirements; live campaign management, financial data analysis and external actions still need their connectors and execution services.
+- [AI Advertising & Video Production Engine](docs/AI-ADVERTISING-VIDEO-ENGINE.md)
+- [Writer Studio](docs/WRITER-STUDIO.md)
+- [Voice & Audiobook Studio](docs/VOICE-AUDIOBOOK-STUDIO.md)
+- [Website Connect](docs/WEBSITE-CONNECT.md)
+- [Manager Brain](docs/MANAGER-BRAIN.md)
+- [Creative Studio](docs/CREATIVE-STUDIO.md)
+- [Marketing Department](docs/MARKETING-DEPARTMENT.md)
+- [Financial Strategy Department](docs/FINANCIAL-STRATEGY-DEPARTMENT.md)
 
 ## Run locally
 
@@ -29,10 +34,12 @@ npm run dev:worker
 
 ## Deploy
 
-See [deployment guide](docs/DEPLOYMENT.md). You must create a Cloudflare D1 database, replace the placeholder database ID in wrangler.toml, apply migrations, and configure Worker secrets before API features can run.
+See docs/DEPLOYMENT.md. Create a Cloudflare D1 database, replace the placeholder database ID in wrangler.toml, apply migrations and configure Worker secrets before API features can run.
 
 ## Important limitations
 
-This is a working foundation, not yet a Fable-equivalent autonomous coding agent. Terminal execution, package installation, tests, live preview, full MCP protocol execution, OAuth sign-in, WhatsApp/Instagram and Cloudflare account deployment actions still require additional secure services and official credentials. Never execute untrusted repository code inside the Worker.
+Writer Studio is an initial browser-local editor foundation. Manuscript cloud sync, robust DOCX/EPUB/PDF export, full manuscript retrieval and advanced editorial tools remain to be implemented. Voice generation and audiobook rendering are not connected yet. Website connections are interface/product direction only; secure OAuth, CMS publishing and Cloudflare account integration remain to be implemented. Video generation also requires suitable inference compute; application code alone cannot make GPU inference free.
 
-Keep OpenAI and Anthropic secrets unset unless you explicitly accept their costs. Workers AI quotas are limited and can change. GitHub access does not provide model tokens. Video generation also requires compatible inference compute; application code alone cannot make GPU inference free.
+This is not yet a Fable-equivalent autonomous coding agent. Terminal execution, isolated workspaces, full MCP execution, production deployment and several external integrations still need secure services and credentials. Never execute untrusted repository code inside the Worker.
+
+Keep paid provider secrets unset unless you explicitly accept their costs. Free-tier quotas change. GitHub access does not provide model tokens.
