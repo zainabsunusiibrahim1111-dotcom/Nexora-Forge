@@ -41,9 +41,16 @@
 - OpenAI and Anthropic secrets are optional and may incur charges. Keep them unset to avoid those paid providers.
 - GitHub access is separate from model quota. GitHub does not provide free AI tokens.
 
+## Forge cloud workspace runner
+- The GitHub Coding Agent includes an ephemeral GitHub-hosted Linux runner through `.github/workflows/forge-workspace.yml`.
+- The UI offers fixed presets only: build, test, lint, dependency audit and Worker syntax check. Arbitrary shell input is intentionally disabled.
+- Every run requires an explicit confirmation, checks out the selected branch with `persist-credentials: false`, receives read-only `contents` permission, has a 10-minute timeout, and receives no deployment secrets.
+- The Worker dispatches the workflow and polls its run/job status. Full logs open in GitHub Actions.
+- Configure the GitHub App installation/token used as `GITHUB_TOKEN` with **Actions: read and write** and **Contents: read** for runner dispatch/status. Existing Forge file-edit features need the appropriate Contents write permission too. Keep access limited to this repository.
+- GitHub-hosted runner availability and included minutes depend on the GitHub plan and usage limits. This is a disposable job runner, not a persistent interactive SSH terminal, and it cannot safely host long-running dev servers or live browser previews.
+
 ## Production blockers / next engineering layers
-- Add a dedicated isolated workspace/terminal provider before claiming code execution.
-- Add safe GitHub diff/branch/commit tools with per-action approval and scoped GitHub permissions.
+- Add richer GitHub diff/branch/commit review, workflow log streaming and per-action approval for additional repository operations.
 - Implement MCP protocol clients with server/tool allowlists and permission prompts.
 - Add per-user authentication, secret encryption/rotation, rate limits, abuse controls and tenant isolation before exposing the service publicly.
 - Configure monitoring, alerting, backups, queue dead-letter handling and recovery runbooks.
