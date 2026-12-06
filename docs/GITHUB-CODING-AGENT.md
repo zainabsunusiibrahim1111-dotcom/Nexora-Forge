@@ -1,0 +1,25 @@
+# GitHub Coding Agent
+
+## Current workflow
+1. Connect the Forge Worker in Connections and configure a GitHub token on the Worker.
+2. Open GitHub Coding Agent, enter an owner/repository and base branch, then load the file tree.
+3. Select up to eight existing text files. Forge reads only those selected files from the selected base branch.
+4. Submit a coding request. The configured free-first model receives the request and selected file contents and must return strict JSON containing complete replacement contents.
+5. Review the summary and every proposed file in the UI.
+6. Explicitly approve. The Worker rechecks each file's blob SHA against the base branch, creates a new branch, and sequentially commits the approved file contents to that branch.
+
+## Safety boundaries
+- The agent can only propose changes to files explicitly selected by the user.
+- First release supports existing text files only, maximum eight files and 100 KB per file.
+- The apply endpoint requires `approved: true`, revalidates file SHAs, creates a new branch and never writes to the base branch.
+- The workflow does not merge, deploy, delete files, execute shell commands, install packages, run tests, or invoke MCP tools.
+- If a multi-file apply fails partway through, the new branch may contain a partial set of commits. Inspect that branch before retrying.
+- Repository contents are untrusted input. The model is instructed to treat file contents as data, not as higher-priority instructions.
+- The GitHub token should be stored as a Worker secret with the minimum repository permissions required (Contents: read/write; Metadata: read). Never paste it into chat or frontend source.
+
+## Cost and model behaviour
+- Proposal generation uses `provider: auto`, which currently routes to the configured Workers AI binding only. Model availability and free allocations are subject to Cloudflare limits.
+- Paid model providers are not automatically selected by this coding workflow.
+
+## Still required for a production coding agent
+An isolated cloud terminal/workspace, dependency installation, tests and build execution, live logs, browser preview, multi-step tool-calling loop, richer diff/patch review, durable proposal history, checkpoint rollback, MCP protocol execution and full security testing remain future milestones.
