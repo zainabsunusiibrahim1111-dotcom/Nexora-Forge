@@ -28,7 +28,7 @@ export default function PublishingHouse({ mode='Editorial House', forgeApi, onNo
   }
 
   return <div className="publishing-house">
-    <div className="page-heading"><span className="eyebrow">{cover?<><ImagePlus size={13}/> BOOK COVER ART DIRECTION</>:<><BookOpen size={13}/> PUBLISHING & EDITORIAL HOUSE</>}</span><h1>{cover?<>A cover that<br/><span>belongs on a shelf.</span></>:<>Every manuscript<br/><span>deserves an editor.</span>}</h1><p>{cover?'Genre-aware cover concepts, typography and print production planning.':'A complete editorial department for fiction, nonfiction, children’s books and professional publishing.'}</p></div>
+    <div className="page-heading"><span className="eyebrow">{cover?<><ImagePlus size={13}/> BOOK COVER ART DIRECTION</>:<><BookOpen size={13}/> PUBLISHING & EDITORIAL HOUSE</>}</span><h1>{cover?<>A cover that<br/><span>belongs on a shelf.</span></>:<>Every manuscript<br/><span>deserves an editor.</span></>}</h1><p>{cover?'Genre-aware cover concepts, typography and print production planning.':'A complete editorial department for fiction, nonfiction, children’s books and professional publishing.'}</p></div>
     <div className="publishing-role-grid">{(cover?[
       ['01','Art direction','Concepts, visual metaphor, genre positioning and series identity'],
       ['02','Cover design','Illustration, typography, composition and readable hierarchy'],
