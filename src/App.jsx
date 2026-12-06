@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import WriterStudio from './WriterStudio.jsx'
 import {
   Activity, Bot, Boxes, Braces, ChevronDown, ChevronRight, CircleHelp, Youtube, Instagram, ImagePlus, BookOpen,
   Cloud, Code2, Command, GitBranch, Github, LayoutDashboard, MessageSquare,
@@ -12,6 +13,9 @@ const nav = [
   { label: 'Projects', icon: FolderGit2 },
   { label: 'Agent tasks', icon: Bot },
   { label: 'Skill Studio', icon: BookOpen },
+  { label: 'Writer Studio', icon: BookOpen },
+  { label: 'Voice & Audiobooks', icon: Activity },
+  { label: 'Websites', icon: Cloud },
   { label: 'Connections', icon: Plug },
   { label: 'Model providers', icon: Cpu },
   { label: 'Usage & limits', icon: Activity },
@@ -151,7 +155,25 @@ export default function App() {
     <main className="main">
       <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA FORGE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> System ready</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
       <div className="content">
-        {active==='Skill Studio' ? <>
+        {active==='Writer Studio' ? <WriterStudio forgeApi={forgeApi} onNotice={setNotice}/> : active==='Voice & Audiobooks' ? <>
+          <div className="page-heading"><span className="eyebrow">VOICE & AUDIOBOOK STUDIO</span><h1>Give every word<br/><span>a voice.</span></h1><p>Voiceovers, fictional character voices, narration and full-length audiobook production.</p></div>
+          <div className="studio-feature-grid">
+            <div className="panel studio-feature"><div className="studio-feature-icon"><Activity size={21}/></div><span className="eyebrow">01 · FORGE VOICE</span><h2>Natural AI voiceovers</h2><p>Ad narration, UGC scripts, explainers, character dialogue and multilingual narration with delivery direction, pronunciation controls and take comparisons.</p><span className="connection-state">Speech engine not connected</span></div>
+            <div className="panel studio-feature"><div className="studio-feature-icon"><BookOpen size={21}/></div><span className="eyebrow">02 · AUDIOBOOK STUDIO</span><h2>Turn books into audiobooks</h2><p>Import a manuscript, split chapters, choose a narrator, audition a sample, render chapter-by-chapter and assemble a mastered audiobook.</p><span className="connection-state">Audiobook pipeline planned</span></div>
+          </div>
+          <div className="panel studio-workflow"><div className="panel-top"><div><span className="eyebrow">VOICE PRODUCTION</span><h2>Production controls</h2></div><span className="connection-state">Not yet connected</span></div>
+            <label>Voiceover script<textarea rows={6} placeholder="Paste or write the script you want narrated…" disabled/></label>
+            <div className="studio-control-grid"><label>Voice style<select disabled><option>Warm, natural narrator</option></select></label><label>Language / accent<select disabled><option>Choose supported language</option></select></label><label>Delivery<select disabled><option>Conversational</option></select></label><label>Output<select disabled><option>MP3 / WAV</option></select></label></div>
+            <button className="send-btn" disabled>Generate voice sample <Sparkles size={14}/></button>
+            <p className="source-disclaimer">The interface is a planned studio, not a live TTS service yet. Free local voices will be offered where licences and hardware permit; premium-quality services require provider credentials or compute. No voice cloning without the speaker's explicit permission.</p>
+          </div>
+          <div className="panel studio-workflow"><div className="panel-top"><div><span className="eyebrow">AUDIOBOOK WORKFLOW</span><h2>From manuscript to finished book</h2></div><BookOpen size={18}/></div><div className="studio-steps"><div><b>01</b><span>Import manuscript</span><small>Writer Studio or document upload</small></div><div><b>02</b><span>Prepare narration</span><small>Chapter splits and pronunciation</small></div><div><b>03</b><span>Choose narrator</span><small>Audition and approve voice</small></div><div><b>04</b><span>Generate chapters</span><small>Resumable chapter rendering</small></div><div><b>05</b><span>Master and export</span><small>Quality checks and final files</small></div></div></div>
+        </> : active==='Websites' ? <>
+          <div className="page-heading"><span className="eyebrow">WEBSITE CONNECT</span><h1>Your websites.<br/><span>Under one roof.</span></h1><p>Connect sites you own so Forge can understand, improve and maintain their content and code.</p></div>
+          <div className="panel website-connect-intro"><div className="studio-feature-icon"><Cloud size={21}/></div><div><b>One site profile per website</b><p>Forge will learn each site's structure, brand voice, content and connected repository—without mixing one business's identity with another.</p></div></div>
+          <div className="integration-grid website-methods">{[{name:'GitHub repository',desc:'Read source code, draft changes on a branch and open a pull request.',state:'Existing API foundation'},{name:'Cloudflare Pages',desc:'Connect Pages projects, inspect deployments and publish approved builds.',state:'OAuth/API integration needed'},{name:'WordPress',desc:'Create draft posts and pages through official WordPress permissions.',state:'Connector planned'},{name:'Shopify / Webflow',desc:'Manage authorised store and CMS content using official APIs.',state:'Connector planned'},{name:'Public website',desc:'Read permitted public pages and sitemap; no write access without authentication.',state:'Read-only crawl planned'}].map(x=><div className="panel integration-card" key={x.name}><div className="integration-title"><h3>{x.name}</h3></div><p>{x.desc}</p><span className="connection-state">{x.state}</span></div>)}</div>
+          <div className="panel studio-workflow"><div className="panel-top"><div><span className="eyebrow">SITE CONNECTIONS</span><h2>Connect a website</h2></div><span className="connection-state">Setup not yet implemented</span></div><label>Website domain<input placeholder="https://example.com" disabled/></label><label>Connection type<select disabled><option>Select website platform</option><option>GitHub</option><option>Cloudflare Pages</option><option>WordPress</option><option>Shopify</option><option>Webflow</option></select></label><button className="send-btn" disabled>Start secure connection <ChevronRight size={14}/></button><p className="source-disclaimer">Website publishing will be draft-first. Forge will show a diff and preview, require your approval before publishing, keep an audit trail and use rollback/version history where supported. OAuth credentials stay server-side.</p></div>
+        </> : active==='Skill Studio' ? <>
           <div className="page-heading"><span className="eyebrow"><BookOpen size={13}/> VISUAL LEARNING ENGINE</span><h1>Learn once.<br/><span>Build forever.</span></h1><p>Turn tutorials, walkthroughs, design references and visual techniques into reusable Forge skills.</p></div>
           <div className="panel skill-intro"><div className="skill-intro-icon"><Sparkles size={22}/></div><div><b>From media to reusable workflows</b><p>Bring a YouTube tutorial, an Instagram reference, a photo or your own notes. Forge extracts the transferable process and drafts a structured skill you can reuse on future projects.</p></div></div>
           <div className="panel skill-source"><div className="panel-top"><div><span className="eyebrow">01 · ADD LEARNING MATERIAL</span><h2>Choose a source</h2></div><span className="connection-state">You control what gets imported</span></div>
