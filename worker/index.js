@@ -263,6 +263,87 @@ export default {
         await audit(env,"skill.status",skillMatch[1],"success",status);
         return response({id:skillMatch[1],status},request,env);
       }
+      if (url.pathname === "/api/brain/runs" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT id,title,project,autonomy,budget,deadline,status,created_at,updated_at FROM brain_runs ORDER BY updated_at DESC LIMIT 50").all();
+        return response({runs:rows.results||[]},request,env);
+      }
+      if (url.pathname === "/api/brain/runs" && request.method === "POST") {
+        const body=await request.json();
+        const brief=String(body.brief||"").trim();
+        const tasks=Array.isArray(body.tasks)?body.tasks.slice(0,30):[];
+        if(!brief) return response({error:"A founder brief is required."},request,env,400);
+        if(!tasks.length) return response({error:"Add at least one task to create a durable plan."},request,env,400);
+        const runId=id(), timestamp=now();
+        const title=String(body.title||brief.split(/\\s+/).slice(0,10).join(" ")).slice(0,180);
+        await env.DB.prepare("INSERT INTO brain_runs (id,title,project,autonomy,budget,deadline,brief,plan_text,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(runId,title,String(body.project||"Personal").slice(0,80),String(body.autonomy||"Collaborate"),String(body.budget||"₦0 · free-first"),String(body.deadline||"").slice(0,120)||null,brief.slice(0,12000),String(body.planText||"").slice(0,50000),"awaiting_approval",timestamp,timestamp).run();
+        const taskIds=tasks.map(()=>id());
+        for(let i=0;i<tasks.length;i++){
+          const t=tasks[i]||{};
+          const deps=Array.isArray(t.dependsOn)?t.dependsOn.filter(n=>Number.isInteger(n)&&n>=0&&n<i).map(n=>taskIds[n]):[];
+          await env.DB.prepare("INSERT INTO brain_tasks (id,run_id,title,description,specialist,status,position,depends_on_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+            .bind(taskIds[i],runId,String(t.title||("Task "+(i+1))).slice(0,240),String(t.description||"").slice(0,5000),String(t.specialist||"Operations Manager").slice(0,100),"awaiting_approval",i,JSON.stringify(deps),timestamp,timestamp).run();
+        }
+        await env.DB.prepare("INSERT INTO brain_events (id,run_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)")
+          .bind(id(),runId,"run.created",JSON.stringify({taskCount:tasks.length,status:"awaiting_approval"}),timestamp).run();
+        await audit(env,"brain.run.create",runId,"success",String(tasks.length)+" tasks");
+        return response({id:runId,status:"awaiting_approval",taskCount:tasks.length},request,env,201);
+      }
+      const brainRunMatch=url.pathname.match(/^\\/api\\/brain\\/runs\\/([\\w-]+)$/);
+      if(brainRunMatch&&request.method==="GET"){
+        const run=await env.DB.prepare("SELECT * FROM brain_runs WHERE id=?").bind(brainRunMatch[1]).first();
+        if(!run) return response({error:"Brain run not found"},request,env,404);
+        const tasks=await env.DB.prepare("SELECT * FROM brain_tasks WHERE run_id=? ORDER BY position ASC").bind(run.id).all();
+        const events=await env.DB.prepare("SELECT * FROM brain_events WHERE run_id=? ORDER BY created_at ASC LIMIT 200").bind(run.id).all();
+        return response({run,tasks:tasks.results||[],events:events.results||[]},request,env);
+      }
+      const brainApproveMatch=url.pathname.match(/^\\/api\\/brain\\/runs\\/([\\w-]+)\\/approve$/);
+      if(brainApproveMatch&&request.method==="POST"){
+        const body=await request.json();
+        if(body.approved!==true) return response({error:"Explicit approval is required to activate this task plan."},request,env,403);
+        const run=await env.DB.prepare("SELECT id,status FROM brain_runs WHERE id=?").bind(brainApproveMatch[1]).first();
+        if(!run) return response({error:"Brain run not found"},request,env,404);
+        if(run.status!=="awaiting_approval") return response({error:"This run is not awaiting approval."},request,env,409);
+        const timestamp=now();
+        await env.DB.prepare("UPDATE brain_runs SET status='ready',approved_at=?,updated_at=? WHERE id=?").bind(timestamp,timestamp,run.id).run();
+        await env.DB.prepare("UPDATE brain_tasks SET status=CASE WHEN depends_on_json='[]' THEN 'ready' ELSE 'blocked' END,updated_at=? WHERE run_id=?").bind(timestamp,run.id).run();
+        await env.DB.prepare("INSERT INTO brain_events (id,run_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)")
+          .bind(id(),run.id,"run.approved",JSON.stringify({approved:true}),timestamp).run();
+        await audit(env,"brain.run.approve",run.id,"success","Founder approved task plan");
+        return response({id:run.id,status:"ready",message:"Plan approved. Tasks are queued for controlled execution; no task has run yet."},request,env);
+      }
+      const brainTaskMatch=url.pathname.match(/^\\/api\\/brain\\/tasks\\/([\\w-]+)$/);
+      if(brainTaskMatch&&request.method==="PATCH"){
+        const body=await request.json();
+        const allowed=["ready","in_progress","completed","blocked","failed","cancelled"];
+        if(!allowed.includes(body.status)) return response({error:"Unsupported task status."},request,env,400);
+        const task=await env.DB.prepare("SELECT t.*,r.status AS run_status FROM brain_tasks t JOIN brain_runs r ON r.id=t.run_id WHERE t.id=?").bind(brainTaskMatch[1]).first();
+        if(!task) return response({error:"Brain task not found"},request,env,404);
+        if(task.run_status==="awaiting_approval") return response({error:"Approve the parent plan before changing task state."},request,env,403);
+        if(body.status==="in_progress"&&task.status!=="ready"&&task.status!=="blocked") return response({error:"Only ready or blocked tasks can be started."},request,env,409);
+        if(body.status==="in_progress"){
+          const deps=JSON.parse(task.depends_on_json||"[]");
+          if(deps.length){
+            const marks=deps.map(()=>"?").join(",");
+            const rows=await env.DB.prepare("SELECT id,status FROM brain_tasks WHERE id IN ("+marks+")").bind(...deps).all();
+            if((rows.results||[]).some(x=>x.status!=="completed")) return response({error:"Complete all dependencies before starting this task."},request,env,409);
+          }
+        }
+        if(body.status==="completed"&&task.status!=="in_progress") return response({error:"A task must be in progress before it can be completed."},request,env,409);
+        const timestamp=now();
+        await env.DB.prepare("UPDATE brain_tasks SET status=?,result_text=?,error_text=?,checkpoint_json=?,updated_at=? WHERE id=?")
+          .bind(body.status,body.resultText==null?task.result_text:String(body.resultText).slice(0,20000),body.errorText==null?task.error_text:String(body.errorText).slice(0,5000),JSON.stringify(body.checkpoint||JSON.parse(task.checkpoint_json||"{}")).slice(0,12000),timestamp,task.id).run();
+        await env.DB.prepare("INSERT INTO brain_events (id,run_id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?,?)")
+          .bind(id(),task.run_id,task.id,"task."+body.status,JSON.stringify({status:body.status}),timestamp).run();
+        if(body.status==="completed"){
+          const remaining=await env.DB.prepare("SELECT COUNT(*) AS count FROM brain_tasks WHERE run_id=? AND status!='completed' AND status!='cancelled'").bind(task.run_id).first();
+          if(remaining?.count===0) await env.DB.prepare("UPDATE brain_runs SET status='completed',updated_at=? WHERE id=?").bind(timestamp,task.run_id).run();
+          else await env.DB.prepare("UPDATE brain_tasks SET status='ready',updated_at=? WHERE run_id=? AND status='blocked' AND depends_on_json LIKE ?").bind(timestamp,task.run_id,"%"+task.id+"%").run();
+        }
+        await env.DB.prepare("UPDATE brain_runs SET updated_at=? WHERE id=?").bind(timestamp,task.run_id).run();
+        await audit(env,"brain.task."+body.status,task.id,"success",task.title);
+        return response({id:task.id,status:body.status,updated_at:timestamp},request,env);
+      }
       if (url.pathname === "/api/audit" && request.method === "GET") {
         const rows=await env.DB.prepare("SELECT * FROM audit_events ORDER BY created_at DESC LIMIT 100").all();
         return response({events:rows.results||[]},request,env);
