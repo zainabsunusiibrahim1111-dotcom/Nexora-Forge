@@ -13,6 +13,10 @@ NEXORA FORGE is a cloud-first, free-first AI coding workspace. It is designed to
 - MCP endpoint registry (disabled by default).
 - Deployment and security guidance in `docs/DEPLOYMENT.md`.
 
+## Product direction
+
+Forge is intended to work as a project manager and creative department as well as a coding agent. See the [Manager Brain specification](docs/MANAGER-BRAIN.md) and [Creative Studio specification](docs/CREATIVE-STUDIO.md) for its orchestration, image generation, graphic design, motion design and video production direction. These are product specifications; the runtime capabilities are not yet implemented.
+
 ## Run locally
 
 ```bash
