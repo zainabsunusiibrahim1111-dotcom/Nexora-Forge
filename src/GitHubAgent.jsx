@@ -24,7 +24,7 @@ export default function GitHubAgent({ forgeApi, onNotice }) {
     setLoadingTree(true);setError('')
     try{
       const data=await forgeApi('/api/github/tree?repo='+encodeURIComponent(repo)+'&branch='+encodeURIComponent(baseBranch))
-      const files=(data.tree||[]).filter(x=>!/(^|\\/)(node_modules|dist|\\.git)(\\/|$)/.test(x.path)&&!x.path.endsWith('.lock')&&x.type==='blob').slice(0,250)
+      const files=(data.tree||[]).filter(x=>!/(^|\/)(node_modules|dist|\.git)(\/|$)/.test(x.path)&&!x.path.endsWith('.lock')&&x.type==='blob').slice(0,250)
       setTree(files)
       setSelected(prev=>prev.filter(p=>files.some(x=>x.path===p)))
       onNotice('Loaded '+files.length+' repository files. Select the files Forge is allowed to edit.')
