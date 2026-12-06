@@ -12,7 +12,7 @@
 - Website Connect: authorised website/CMS/repository connections, site understanding, draft-first publishing and rollback.
 
 ## Newly specified departments (not yet integrated runtimes)\n
-- Professional Copywriting Studio: specialist copy roles, separate brand voices, platform-native writing, quality checks and factual-claims safeguards (docs/COPYWRITING-STUDIO.md).
+- Professional Copywriting Studio implemented initial UI; saved brand voice profiles, revision history and publishing connectors remain future work.\n- Amazon KDP Desk implemented initial UI; cloud title library, actual manuscript/cover file validation, live policy verification and KDP account integration remain future work.\n- Professional Copywriting Studio: specialist copy roles, separate brand voices, platform-native writing, quality checks and factual-claims safeguards (docs/COPYWRITING-STUDIO.md).
 - Social & Communications Command: Instagram, TikTok, WhatsApp Business and telephony architecture, unified inbox, content calendar, AI receptionist, approval gates and compliance boundaries (docs/SOCIAL-COMMUNICATIONS-COMMAND.md).
 - Amazon KDP Publishing Desk: title records, policy-aware preflight, AI disclosure checks, metadata, manuscript/cover QA and launch workflow (docs/KDP-PUBLISHING-DESK.md).
 \n## Implemented in this foundation
@@ -22,7 +22,7 @@
 - D1 persistence for tasks, MCP registry, audit events, learning sources and reusable skills.
 - GitHub repository listing, branches, recursive file tree, file reads/writes and pull requests.
 - Visual Learning & Skill Studio with user-provided transcripts/notes, skill generation and activation.
-- Writer Studio initial interface: browser-local autosave, typewriter focus scrolling, word/character/paragraph counts, font controls, AI suggestions and TXT/Markdown export.
+- Copywriting Studio implemented interface: brand/voice brief, format and audience controls, factual-proof guardrails, AI draft generation and copy-to-clipboard.\n- Amazon KDP Desk implemented interface: book metadata intake, author-confirmed preflight checklist, AI-assisted review and links to official KDP help pages. It does not connect to the KDP account or inspect uploaded files.\n- Writer Studio initial interface: browser-local autosave, typewriter focus scrolling, word/character/paragraph counts, font controls, AI suggestions and TXT/Markdown export.
 - Personal Manager initial interface: editable profile, local personal context, separate editable business workspaces, manual task list and daily brief generation through existing chat endpoint. Seeded business workspaces: Nexora and Lissafi.
 - Publishing House initial interface: book intake and AI-generated concept-level editorial assessment.
 - Cover Studio initial interface: cover design brief and AI-generated written art directions.
