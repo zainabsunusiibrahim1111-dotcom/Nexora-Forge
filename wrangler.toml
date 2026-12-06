@@ -14,3 +14,12 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 [ai]
 binding = "AI"
+
+[[queues.producers]]
+binding = "BRAIN_QUEUE"
+queue = "nexora-forge-brain"
+
+[[queues.consumers]]
+queue = "nexora-forge-brain"
+max_batch_size = 1
+max_retries = 3
