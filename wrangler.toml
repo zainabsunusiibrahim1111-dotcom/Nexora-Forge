@@ -10,7 +10,7 @@ ALLOWED_ORIGIN = "https://YOUR-NEXORA-ONE-DOMAIN"
 [[d1_databases]]
 binding = "DB"
 database_name = "nexora-forge"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "daa3f0fc-ac8a-43b2-a6fe-41459a31ffcb"
 
 [ai]
 binding = "AI"
