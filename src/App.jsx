@@ -80,6 +80,7 @@ export default function App() {
     return data
   }
   async function testApi() {
+    if (!apiUrl.trim()) { setApiStatus('Enter Worker URL'); return }
     try {
       const res = await fetch(apiUrl.replace(/\/$/, '') + '/api/health')
       const data = await res.json()
@@ -199,7 +200,7 @@ export default function App() {
       <div className="sidebar-bottom"><div className="plan-card"><div className="plan-head"><Sparkles size={15}/><b>Free-first setup</b></div><p>Usage-aware models and cloud resources. No surprise spending.</p><div className="plan-meter"><i/></div><small>Spending limit: $0</small></div><div className="profile"><div className="profile-avatar">ZS</div><div><b>Zainab Sunusi</b><small>Founder workspace</small></div><MoreHorizontal size={17}/></div></div>
     </aside>}
     <main className="main">
-      <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA FORGE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> {apiUrl && apiToken ? 'Worker details entered' : 'Setup needed'}</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
+      <header className="topbar">{!sidebar&&<button className="icon-btn" onClick={()=>setSidebar(true)}><PanelLeftClose size={17}/></button>}<div className="crumb">NEXORA FORGE <ChevronRight size={14}/> <span>{active}</span></div><div className="top-actions"><div className="status"><i/> {apiStatus}</div><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Settings2 size={17}/></button><div className="profile-avatar small">ZS</div></div></header>
       <div className="content">
         {active==='Home' ? <>
           <div className="home-welcome">
@@ -229,7 +230,7 @@ export default function App() {
             </div>
             <div className="panel home-setup-panel">
               <div className="panel-top"><div><span className="eyebrow">FIRST-TIME SETUP</span><h2>Get Forge connected</h2></div><Settings2 size={19}/></div>
-              <div className="home-setup-step"><span>1</span><div><b>Connect the cloud engine</b><small>Needed for saved tasks and AI responses.</small></div><badge className="home-step-state">{apiUrl&&apiToken?'Details entered':'Not connected'}</badge></div>
+              <div className="home-setup-step"><span>1</span><div><b>Connect the cloud engine</b><small>Needed for saved tasks and AI responses.</small></div><badge className="home-step-state">{apiStatus.startsWith('Connected')?'Connected':'Not connected'}</badge></div>
               <div className="home-setup-step"><span>2</span><div><b>Connect GitHub</b><small>Lets Forge read your code and prepare changes.</small></div><badge className="home-step-state">Needs setup</badge></div>
               <div className="home-setup-step"><span>3</span><div><b>Run your first test</b><small>Check that your project builds correctly.</small></div><badge className="home-step-state">After connection</badge></div>
               <button className="connect-btn" onClick={()=>setActive('Connections')}>Open guided connections <ChevronRight size={14}/></button>
