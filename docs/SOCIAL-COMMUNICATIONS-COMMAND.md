@@ -13,7 +13,7 @@ The Social & Communications screen includes:
 - Manual lead register with a user confirmation that they have permission or another appropriate lawful basis to retain the contact.
 - Draft-first safety messaging: nothing is sent, published or called from this interface.
 
-Drafts and leads are currently held in component memory only. They are not durable across reloads and are not shared across devices. The screen calls the configured Forge `/api/chat` endpoint for AI assistance.
+Drafts and leads persist in browser localStorage on the same device/browser, including across reloads. They are not encrypted cloud records and are not shared across devices; clearing browser data removes them. The screen calls the configured Forge `/api/chat` endpoint for AI assistance.
 
 ## Channels and realistic API scope
 
