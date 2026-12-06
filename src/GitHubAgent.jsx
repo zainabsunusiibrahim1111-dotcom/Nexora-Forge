@@ -65,7 +65,7 @@ export default function GitHubAgent({ forgeApi, onNotice }) {
       <p>{proposal.summary}</p>
       {proposal.files.map(file=><details className="proposal-file" key={file.path}><summary><FileCode2 size={14}/> {file.path} <span>{file.change}</span></summary><pre>{file.content}</pre></details>)}
       <div className="security-note"><ShieldCheck size={18}/><div><b>Approval required</b><p>Forge will create a new branch and commit only these reviewed files. It will not merge, deploy, or run tests.</p></div></div>
-      <button className="send-btn" onClick={applyProposal} disabled={busy}>{busy?'Applying…':'Approve & apply to new branch'} <GitBranch size={15}/></button>
+      <button className="send-btn" onClick={applyProposal} disabled={busy||!!applied}>{busy?'Applying…':'Approve & apply to new branch'} <GitBranch size={15}/></button>
     </div>}
     {applied&&<div className="panel security-note"><CheckCircle2 size={20}/><div><b>Changes committed</b><p>Branch: {applied.branch} · Commit: {applied.commit}</p><a href={applied.url} target="_blank" rel="noreferrer">Open GitHub branch</a></div></div>}
   </div>
