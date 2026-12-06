@@ -150,6 +150,21 @@ export default {
         if(!r.ok) throw new Error(data.message||`GitHub HTTP ${r.status}`);
         return data;
       }
+      if (url.pathname === "/api/github/runner/dispatch" && request.method === "POST") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const body=await request.json();
+        const allowedCommands=["build","test","lint","audit","worker-check"];
+        const targetRef=String(body.ref||"").trim();
+        if(!allowedCommands.includes(body.command)||!targetRef||targetRef.length>240||targetRef.startsWith("-")||targetRef.includes("..")||targetRef.includes("\\")||targetRef.includes(" ")) return response({error:"Choose an allowed command preset and a valid existing branch."},request,env,400);
+        await gh(`/repos/${repoName}/actions/workflows/forge-runner.yml/dispatches`,"POST",{ref:targetRef,inputs:{command:body.command,ref:targetRef}});
+        await audit(env,"github.runner.dispatch",repoName,"success",body.command+" · "+targetRef);
+        return response({success:true,message:"Cloud runner dispatched. Refresh runs to see its status.",command:body.command,ref:targetRef},request,env,202);
+      }
+      if (url.pathname === "/api/github/runner/runs" && request.method === "GET") {
+        if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
+        const data=await gh(`/repos/${repoName}/actions/workflows/forge-runner.yml/runs?per_page=10`);
+        return response({runs:(data.workflow_runs||[]).map(run=>({id:run.id,name:run.name,display_title:run.display_title,status:run.status,conclusion:run.conclusion,html_url:run.html_url,run_number:run.run_number,created_at:run.created_at,head_branch:run.head_branch}))},request,env);
+      }
       if (url.pathname === "/api/github/branches" && request.method === "GET") {
         if(!validRepo) return response({error:"Supply repo=owner/name."},request,env,400);
         const data=await gh(`/repos/${repoName}/branches?per_page=100`);
