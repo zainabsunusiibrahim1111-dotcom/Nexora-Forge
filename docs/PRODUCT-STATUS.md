@@ -5,7 +5,7 @@
 - Publishing House & Editorial Department: developmental editing, line editing, copyediting, proofreading, continuity and production QA (docs/PUBLISHING-EDITORIAL-HOUSE.md).
 - Book Cover & Publishing Art Studio: art direction, original artwork, typography/layout, full-wrap cover production and print QA (docs/BOOK-COVER-STUDIO.md).
 - Professional Marketing Department and Financial Strategy Department.
-- Manager Brain: project leadership loop, specialist roles, checkpoints and approval boundaries.
+- Forge Brain: initial orchestration workspace with founder brief intake, autonomy/budget/deadline controls, heuristic specialist matching, model-generated project plan, review report and browser-local session history. It does not yet execute delegated agents or tools.
 - Creative Studio and AI Advertising & Video Production Engine: image/video generation, UGC character continuity, scripts, storyboards, timeline editing, rendering and QA.
 - Writer Studio: author/editor workflow, typewriter editing, manuscript structure, style/canon memory and publishing exports.
 - Voice & Audiobook Studio: natural TTS, fictional voices, narration, chapter production and audiobook mastering.
@@ -44,7 +44,7 @@
 - Website: domain verification, crawler, GitHub site manager, Cloudflare OAuth/API, WordPress and CMS connectors, preview/publish/rollback.
 - Creative Studio runtime: image/video providers, asset library, R2 pipeline, GPU workers, generation queue, timeline editor and FFmpeg rendering.
 - Marketing execution and finance analysis runtimes.
-- Manager orchestration runtime and specialist-agent delegation.
+- Persistent Manager Brain runtime, independent specialist agents, durable task/dependency graphs, isolated execution, tool adapters, event streaming, checkpoint recovery and server-side approval workflow.
 - Full YouTube OAuth/caption retrieval and video/frame analysis; Meta OAuth and authorised Instagram media import.
 - Isolated terminal/container execution, package installs, tests, browser preview and autonomous repo edits.
 - Full MCP protocol discovery and tool execution.
