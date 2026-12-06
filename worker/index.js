@@ -9,7 +9,7 @@ function cors(request, env) {
   const allowed = (env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim());
   return {
     "access-control-allow-origin": allowed.includes("*") || allowed.includes(origin) ? (allowed.includes("*") ? "*" : origin) : "null",
-    "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
+    "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     "access-control-allow-headers": "Content-Type,Authorization",
     "access-control-max-age": "86400",
     "vary": "Origin"
@@ -304,13 +304,16 @@ export default {
         const run=await env.DB.prepare("SELECT id,status FROM brain_runs WHERE id=?").bind(brainApproveMatch[1]).first();
         if(!run) return response({error:"Brain run not found"},request,env,404);
         if(run.status!=="awaiting_approval") return response({error:"This run is not awaiting approval."},request,env,409);
+        if(!env.BRAIN_QUEUE) return response({error:"The Forge Brain queue is not configured. Create the nexora-forge-brain Cloudflare Queue and bind BRAIN_QUEUE before approving execution."},request,env,424);
         const timestamp=now();
-        await env.DB.prepare("UPDATE brain_runs SET status='ready',approved_at=?,updated_at=? WHERE id=?").bind(timestamp,timestamp,run.id).run();
+        await env.DB.prepare("UPDATE brain_runs SET status='running',approved_at=?,updated_at=? WHERE id=?").bind(timestamp,timestamp,run.id).run();
         await env.DB.prepare("UPDATE brain_tasks SET status=CASE WHEN depends_on_json='[]' THEN 'ready' ELSE 'blocked' END,updated_at=? WHERE run_id=?").bind(timestamp,run.id).run();
+        const roots=await env.DB.prepare("SELECT id FROM brain_tasks WHERE run_id=? AND status='ready' ORDER BY position ASC").bind(run.id).all();
+        for(const task of (roots.results||[])) await env.BRAIN_QUEUE.send({taskId:task.id});
         await env.DB.prepare("INSERT INTO brain_events (id,run_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)")
-          .bind(id(),run.id,"run.approved",JSON.stringify({approved:true}),timestamp).run();
-        await audit(env,"brain.run.approve",run.id,"success","Founder approved task plan");
-        return response({id:run.id,status:"ready",message:"Plan approved. Tasks are queued for controlled execution; no task has run yet."},request,env);
+          .bind(id(),run.id,"run.approved",JSON.stringify({approved:true,queued:(roots.results||[]).length}),timestamp).run();
+        await audit(env,"brain.run.approve",run.id,"success","Founder approved and queued "+(roots.results||[]).length+" root tasks");
+        return response({id:run.id,status:"running",queued:(roots.results||[]).length,message:"Plan approved. Root tasks have been sent to the Forge execution queue."},request,env);
       }
       const brainTaskMatch=url.pathname.match(/^\/api\/brain\/tasks\/([\w-]+)$/);
       if(brainTaskMatch&&request.method==="PATCH"){
@@ -352,6 +355,67 @@ export default {
     } catch(error) {
       await audit(env,"api.error",url.pathname,"error",error.message);
       return response({error:error.message||"Internal error"},request,env,500);
+    }
+  },
+  async queue(batch, env) {
+    for (const message of batch.messages) {
+      const taskId=message.body?.taskId;
+      if(!taskId){message.ack();continue;}
+      try{
+        const task=await env.DB.prepare("SELECT t.*,r.project,r.brief,r.plan_text,r.status AS run_status FROM brain_tasks t JOIN brain_runs r ON r.id=t.run_id WHERE t.id=?").bind(taskId).first();
+        if(!task||task.status!=="ready"||task.run_status!=="running"){message.ack();continue;}
+        const deps=JSON.parse(task.depends_on_json||"[]");
+        if(deps.length){
+          const marks=deps.map(()=>"?").join(",");
+          const rows=await env.DB.prepare("SELECT status FROM brain_tasks WHERE id IN ("+marks+")").bind(...deps).all();
+          if((rows.results||[]).some(x=>x.status!=="completed")){message.ack();continue;}
+        }
+        const timestamp=now();
+        await env.DB.prepare("UPDATE brain_tasks SET status='in_progress',updated_at=? WHERE id=? AND status='ready'").bind(timestamp,task.id).run();
+        await env.DB.prepare("INSERT INTO brain_events (id,run_id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?,?)")
+          .bind(id(),task.run_id,task.id,"task.in_progress",JSON.stringify({worker:"brain-queue"}),timestamp).run();
+        const result=await providerChat({provider:"auto",messages:[
+          {role:"system",content:"You are a specialist working inside NEXORA FORGE. Complete the assigned work as far as possible using only the context provided. Produce concrete deliverables, decisions, steps, code snippets or checks as appropriate. Never claim to have accessed external systems, modified files, run tests or deployed unless a tool actually did so. Label assumptions and blockers clearly. Respect the founder's zero-spend policy."},
+          {role:"user",content:"PROJECT: "+task.project+"\nFOUNDER BRIEF:\n"+task.brief+"\n\nAPPROVED PLAN:\n"+task.plan_text.slice(0,18000)+"\n\nYOUR ROLE: "+task.specialist+"\nTASK: "+task.title+"\nDETAILS: "+task.description+"\n\nComplete this task and return the actual work product with a short verification checklist."}
+        ]},env);
+        const completedAt=now();
+        await env.DB.prepare("UPDATE brain_tasks SET status='completed',result_text=?,error_text=NULL,checkpoint_json=?,updated_at=? WHERE id=?")
+          .bind(String(result.text||"").slice(0,20000),JSON.stringify({provider:result.provider,model:result.model,completedAt}),completedAt,task.id).run();
+        await env.DB.prepare("INSERT INTO brain_events (id,run_id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?,?)")
+          .bind(id(),task.run_id,task.id,"task.completed",JSON.stringify({provider:result.provider,model:result.model}),completedAt).run();
+        await audit(env,"brain.task.execute",task.id,"success",result.provider+"/"+result.model);
+        const blocked=await env.DB.prepare("SELECT id,depends_on_json FROM brain_tasks WHERE run_id=? AND status='blocked'").bind(task.run_id).all();
+        const newlyReady=[];
+        for(const candidate of (blocked.results||[])){
+          const candidateDeps=JSON.parse(candidate.depends_on_json||"[]");
+          if(candidateDeps.includes(task.id)){
+            const marks=candidateDeps.map(()=>"?").join(",");
+            const states=await env.DB.prepare("SELECT status FROM brain_tasks WHERE id IN ("+marks+")").bind(...candidateDeps).all();
+            if((states.results||[]).length===candidateDeps.length&&(states.results||[]).every(x=>x.status==="completed")){
+              await env.DB.prepare("UPDATE brain_tasks SET status='ready',updated_at=? WHERE id=? AND status='blocked'").bind(completedAt,candidate.id).run();
+              newlyReady.push(candidate.id);
+            }
+          }
+        }
+        for(const nextId of newlyReady) await env.BRAIN_QUEUE.send({taskId:nextId});
+        const remaining=await env.DB.prepare("SELECT COUNT(*) AS count FROM brain_tasks WHERE run_id=? AND status NOT IN ('completed','cancelled')").bind(task.run_id).first();
+        if(remaining?.count===0) await env.DB.prepare("UPDATE brain_runs SET status='completed',updated_at=? WHERE id=?").bind(completedAt,task.run_id).run();
+        else await env.DB.prepare("UPDATE brain_runs SET updated_at=? WHERE id=?").bind(completedAt,task.run_id).run();
+        message.ack();
+      }catch(error){
+        const attempts=message.attempts||1;
+        if(attempts>=3){
+          const failedAt=now();
+          await env.DB.prepare("UPDATE brain_tasks SET status='failed',error_text=?,updated_at=? WHERE id=?").bind(String(error.message||error).slice(0,5000),failedAt,taskId).run();
+          await env.DB.prepare("INSERT INTO brain_events (id,run_id,task_id,event_type,detail_json,created_at) SELECT ?,run_id,id,'task.failed',?,? FROM brain_tasks WHERE id=?")
+            .bind(id(),JSON.stringify({attempts,error:String(error.message||error).slice(0,500)}),failedAt,taskId).run();
+          await audit(env,"brain.task.execute",taskId,"failed",String(error.message||error));
+          message.ack();
+        }else{
+          await env.DB.prepare("UPDATE brain_tasks SET status='ready',error_text=?,updated_at=? WHERE id=?").bind(String(error.message||error).slice(0,5000),now(),taskId).run();
+          message.retry({delaySeconds:Math.min(120,attempts*20)});
+        }
+      }
     }
   }
 };
